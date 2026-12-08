@@ -1,0 +1,2887 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Шпион">
+    <meta name="theme-color" content="#070b14">
+    <link id="appleTouchIconLink" rel="apple-touch-icon" href="">
+    <link id="faviconLink" rel="icon" href="">
+    <link id="manifestLink" rel="manifest" href="">
+    <title>Шпион — Бытовая и взрослая игра слов</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #070b14;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-up {
+            animation: fadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+    <!-- Фоновое мягкое свечение -->
+    <div class="pointer-events-none fixed inset-0 overflow-hidden -z-10">
+        <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[38rem] h-[24rem] rounded-full bg-emerald-500/10 blur-3xl"></div>
+        <div class="absolute bottom-0 right-0 w-[28rem] h-[22rem] rounded-full bg-indigo-500/10 blur-3xl"></div>
+    </div>
+
+    <!-- Всплывающее уведомление -->
+    <div id="toastBanner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] w-fit">
+        <div id="toastInner" class="px-4 py-2.5 rounded-2xl text-sm font-medium shadow-2xl border backdrop-blur-md flex items-center gap-2"></div>
+    </div>
+
+    <!-- Главный контейнер -->
+    <div class="w-full max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 flex flex-col">
+        <!-- Верхняя панель -->
+        <header class="glass-card rounded-2xl px-4 py-3 sm:px-5 sm:py-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 font-extrabold text-xl flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                    🕵️
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Шпион</h1>
+                        <span id="wordBankCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            1120 слов
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-400 truncate">
+                        Бытовая и взрослая игра слов • Передавайте устройство по кругу
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button
+                    type="button"
+                    onclick="openInstallGuideModal()"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 transition flex items-center gap-1.5"
+                    title="Открыть в Safari или сохранить на телефон"
+                >
+                    <span>📲</span>
+                    <span class="hidden md:inline">Safari / На экран</span>
+                </button>
+
+                <button
+                    type="button"
+                    onclick="openArchiveModal()"
+                    class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition flex items-center gap-1.5"
+                >
+                    <span>📚</span>
+                    <span class="hidden sm:inline">Словарь и избранное</span>
+                    <span id="favCounterBadge" class="px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-semibold">0</span>
+                </button>
+
+                <button
+                    type="button"
+                    id="headerSetupBtn"
+                    onclick="confirmReturnToSetup()"
+                    class="hidden px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition"
+                >
+                    Настройки
+                </button>
+            </div>
+        </header>
+
+        <!-- ЭКРАН 1: НАСТРОЙКА ИГРЫ -->
+        <main id="setupScreen" class="space-y-5 animate-fade-up">
+            <!-- Игроки и порядок круга -->
+            <section class="glass-card rounded-3xl p-4 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Игроки и порядок круга</h2>
+                        <p class="text-xs sm:text-sm text-slate-400">
+                            Сначала роли смотрят по порядку списка, затем начинает выбранный игрок
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="playersCountLabel" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-800 text-slate-300 border border-slate-700">
+                            4 игрока
+                        </span>
+                        <button
+                            type="button"
+                            onclick="shufflePlayersOrder()"
+                            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                            title="Перемешать порядок игроков"
+                        >
+                            🔀 Перемешать
+                        </button>
+                    </div>
+                </div>
+
+                <form onsubmit="handleAddPlayer(event)" class="flex flex-col sm:flex-row gap-2.5">
+                    <input
+                        id="newPlayerInput"
+                        type="text"
+                        maxlength="24"
+                        placeholder="Имя нового игрока (например, Марина)"
+                        class="flex-1 px-4 py-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400 transition"
+                    >
+                    <button
+                        type="submit"
+                        class="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/15 shrink-0"
+                    >
+                        + Добавить игрока
+                    </button>
+                </form>
+
+                <div id="playersList" class="space-y-2"></div>
+            </section>
+
+            <!-- Сложность, шпионы, таймеры и правила -->
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+                <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Сложность и шпионы</h2>
+                        <p class="text-xs sm:text-sm text-slate-400">
+                            Подсказки даны в виде отдалённых ассоциаций для взрослой игры
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button
+                            type="button"
+                            id="diffMediumBtn"
+                            onclick="setDifficulty('medium')"
+                            class="p-3.5 rounded-2xl border text-left transition"
+                        >
+                            <div class="font-bold text-sm">Средняя</div>
+                            <div class="text-xs opacity-80 mt-0.5">1 отдалённая зацепка шпиону</div>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="diffHardBtn"
+                            onclick="setDifficulty('hard')"
+                            class="p-3.5 rounded-2xl border text-left transition"
+                        >
+                            <div class="font-bold text-sm">Тяжёлая</div>
+                            <div class="text-xs opacity-80 mt-0.5">Редкие детали • до 2 зацепок</div>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800">
+                        <div>
+                            <div class="text-sm font-semibold text-white">Количество шпионов</div>
+                            <div id="maxSpiesHint" class="text-xs text-slate-400">Максимум для состава: 1</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onclick="changeSpyCount(-1)"
+                                class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg flex items-center justify-center transition"
+                            >
+                                −
+                            </button>
+                            <span id="spyCountValue" class="w-7 text-center font-extrabold text-base text-rose-300">1</span>
+                            <button
+                                type="button"
+                                onclick="changeSpyCount(1)"
+                                class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-lg flex items-center justify-center transition"
+                            >
+                                +
+                            </button>
+                        </div>
+                    </div>
+
+                    <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                        <input
+                            id="spyHintsCheckbox"
+                            type="checkbox"
+                            onchange="toggleSpyHintsEnabled(this.checked)"
+                            class="mt-0.5 w-4 h-4 rounded accent-emerald-400"
+                        >
+                        <div class="text-xs sm:text-sm">
+                            <div class="font-semibold text-white">Давать шпиону ассоциативные подсказки</div>
+                            <div class="text-slate-400 text-xs mt-0.5">Косвенные образы без прямого названия предмета или ситуации</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="glass-card rounded-3xl p-4 sm:p-6 space-y-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Таймеры и правила стола</h2>
+                        <p class="text-xs sm:text-sm text-slate-400">
+                            Настройте просмотр роли, время обсуждения и экран голосования
+                        </p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <div class="text-xs font-semibold text-slate-300">Пауза просмотра роли («Анти-подозрение»)</div>
+                        <div id="roleTimerButtons" class="grid grid-cols-4 gap-2"></div>
+                    </div>
+
+                    <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 space-y-3">
+                        <label class="flex items-start gap-3 cursor-pointer select-none">
+                            <input
+                                id="discussionTimerCheckbox"
+                                type="checkbox"
+                                onchange="toggleDiscussionTimerEnabled(this.checked)"
+                                class="mt-0.5 w-4 h-4 rounded accent-emerald-400"
+                            >
+                            <div class="text-xs sm:text-sm">
+                                <div class="font-semibold text-white">Включить время обсуждения</div>
+                                <div class="text-slate-400 text-xs mt-0.5">Если выключено — обсуждаете в свободном темпе без таймера</div>
+                            </div>
+                        </label>
+
+                        <div id="discussionMinutesContainer" class="hidden pt-1 border-t border-slate-800/90 space-y-2">
+                            <div class="text-xs font-semibold text-slate-300">Длительность обсуждения</div>
+                            <div id="discussionMinutesButtons" class="grid grid-cols-4 gap-2"></div>
+                        </div>
+                    </div>
+
+                    <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 cursor-pointer select-none">
+                        <input
+                            id="screenVotingCheckbox"
+                            type="checkbox"
+                            onchange="toggleScreenVotingEnabled(this.checked)"
+                            class="mt-0.5 w-4 h-4 rounded accent-emerald-400"
+                        >
+                        <div class="text-xs sm:text-sm">
+                            <div class="font-semibold text-white">Голосование на экране</div>
+                            <div class="text-slate-400 text-xs mt-0.5">По умолчанию выключено (голосуете за столом). Включите для экранного выбора подозреваемого</div>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Темы / категории -->
+            <section class="glass-card rounded-3xl p-4 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Темы и категории</h2>
+                        <p id="selectedCategoriesSummary" class="text-xs sm:text-sm text-slate-400">
+                            Выбрано тем: 7 из 7
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            id="favoritesFilterBtn"
+                            onclick="toggleFavoritesOnlyMode()"
+                            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition"
+                        >
+                            ⭐ Только избранное
+                        </button>
+                        <button
+                            type="button"
+                            onclick="selectAllCategories()"
+                            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                        >
+                            Все темы
+                        </button>
+                        <button
+                            type="button"
+                            onclick="clearAllCategories()"
+                            class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-rose-200 border border-slate-700 transition"
+                        >
+                            Снять все
+                        </button>
+                    </div>
+                </div>
+
+                <div id="categoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </section>
+
+            <div class="pt-1 pb-4">
+                <button
+                    type="button"
+                    onclick="startRound()"
+                    class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-slate-950 font-extrabold text-base sm:text-lg shadow-xl shadow-emerald-500/20 transition transform active:scale-[0.99]"
+                >
+                    Начать раунд и раздать роли →
+                </button>
+            </div>
+        </main>
+
+        <!-- ЭКРАН 2: ПЕРЕДАЧА УСТРОЙСТВА И ПОКАЗ РОЛИ -->
+        <section id="passScreen" class="hidden flex-1 flex flex-col justify-center animate-fade-up">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-xl w-full mx-auto text-center space-y-6">
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                    <span id="roundBadge" class="px-3 py-1 rounded-full bg-slate-800/90 text-slate-200 font-semibold border border-slate-700">
+                        Раунд #1
+                    </span>
+                    <span id="passProgressLabel" class="font-semibold text-emerald-300">
+                        Игрок 1 из 4
+                    </span>
+                </div>
+
+                <div id="passHiddenState" class="space-y-5 py-2">
+                    <div class="w-20 h-20 mx-auto rounded-3xl bg-slate-800/90 border border-slate-700 flex items-center justify-center text-4xl shadow-inner">
+                        🙈
+                    </div>
+                    <div class="space-y-1.5">
+                        <p class="text-xs uppercase tracking-wider font-bold text-slate-400">Передайте устройство игроку</p>
+                        <h2 id="passPlayerName" class="text-3xl sm:text-4xl font-extrabold text-white">Оксана</h2>
+                        <p class="text-xs sm:text-sm text-slate-400">
+                            Убедитесь, что остальные не смотрят на экран
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="revealRole()"
+                        class="w-full py-4 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base sm:text-lg shadow-lg shadow-emerald-500/20 transition"
+                    >
+                        Показать мою роль
+                    </button>
+                </div>
+
+                <div id="passRevealedState" class="hidden space-y-5 py-1 text-left">
+                    <div id="roleCardBox" class="rounded-2xl p-5 sm:p-6 border space-y-3"></div>
+
+                    <div class="flex items-center justify-between text-xs text-slate-400 px-1">
+                        <span id="roleTimerStatus">Скройте роль перед передачей</span>
+                        <span id="roleCountdownBadge" class="font-bold text-amber-300"></span>
+                    </div>
+
+                    <button
+                        type="button"
+                        id="nextPlayerRoleBtn"
+                        onclick="handleNextAfterRole()"
+                        class="w-full py-4 px-6 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-base border border-slate-600 transition"
+                    >
+                        Скрыть и передать дальше →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 3: ОБСУЖДЕНИЕ -->
+        <section id="discussionScreen" class="hidden flex-1 flex flex-col justify-center animate-fade-up">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-2xl w-full mx-auto space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="discussionRoundBadge" class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold border border-emerald-500/30">
+                        Раунд #1 • Обсуждение
+                    </span>
+                    <span id="discussionMetaBadge" class="text-xs text-slate-400 font-medium"></span>
+                </div>
+
+                <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-indigo-500/15 via-purple-500/10 to-emerald-500/10 border border-indigo-400/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs uppercase tracking-wider font-bold text-indigo-300">Начинает круг вопросов</div>
+                        <div id="starterPlayerName" class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Станислав</div>
+                    </div>
+                    <div class="text-xs text-slate-300 bg-slate-900/70 px-3.5 py-2.5 rounded-xl border border-slate-800 max-w-xs">
+                        Задавайте косвенные вопросы по кругу — не называйте слово напрямую
+                    </div>
+                </div>
+
+                <div id="discussionTimerBlock" class="hidden rounded-2xl p-5 bg-slate-900/85 border border-slate-800 text-center space-y-3">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Время на обсуждение</div>
+                    <div id="discussionClockDisplay" class="text-4xl sm:text-5xl font-extrabold tabular-nums text-white">03:00</div>
+                    <div class="flex items-center justify-center gap-2.5 pt-1">
+                        <button
+                            type="button"
+                            id="toggleDiscussionTimerBtn"
+                            onclick="toggleDiscussionTimerPause()"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                        >
+                            Пауза
+                        </button>
+                        <button
+                            type="button"
+                            onclick="resetDiscussionTimer()"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800 transition"
+                        >
+                            Сбросить
+                        </button>
+                    </div>
+                </div>
+
+                <div id="tableFreeModeNote" class="rounded-2xl p-4 bg-slate-900/65 border border-slate-800/90 text-xs sm:text-sm text-slate-300">
+                    Обсуждайте за столом и решайте, кто путается в деталях. Когда будете готовы открыть карты — нажмите кнопку ниже.
+                </div>
+
+                <button
+                    type="button"
+                    id="proceedFromDiscussionBtn"
+                    onclick="proceedAfterDiscussion()"
+                    class="w-full py-4 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base sm:text-lg shadow-lg shadow-emerald-500/20 transition"
+                >
+                    Открыть слово и раскрыть шпиона →
+                </button>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 4: ГОЛОСОВАНИЕ НА ЭКРАНЕ -->
+        <section id="votingScreen" class="hidden flex-1 flex flex-col justify-center animate-fade-up">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-2xl w-full mx-auto space-y-5">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Экранное голосование</span>
+                    <h2 class="text-2xl font-extrabold text-white mt-1">Кого считаете шпионом?</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                        Выберите подозреваемого или перейдите сразу к раскрытию ролей
+                    </p>
+                </div>
+
+                <div id="votingPlayersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button
+                        type="button"
+                        onclick="showScreen('discussionScreen')"
+                        class="px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 transition"
+                    >
+                        ← Назад к обсуждению
+                    </button>
+                    <button
+                        type="button"
+                        onclick="finishRoundAndShowResult()"
+                        class="flex-1 py-3.5 px-6 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm sm:text-base transition"
+                    >
+                        Раскрыть слово и шпиона →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 5: ИТОГИ РАУНДА -->
+        <section id="resultScreen" class="hidden flex-1 flex flex-col justify-center animate-fade-up">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-2xl w-full mx-auto space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="resultRoundBadge" class="px-3 py-1 rounded-full bg-slate-800 text-slate-200 text-xs font-bold border border-slate-700">
+                        Итоги раунда #1
+                    </span>
+                    <button
+                        type="button"
+                        id="resultFavoriteBtn"
+                        onclick="toggleCurrentWordFavorite()"
+                        class="px-3.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5"
+                    >
+                        <span>☆</span>
+                        <span>В избранное</span>
+                    </button>
+                </div>
+
+                <div class="rounded-2xl p-5 bg-emerald-500/10 border border-emerald-400/25 space-y-1">
+                    <div class="text-xs uppercase tracking-wider font-bold text-emerald-300">Загаданное слово</div>
+                    <div id="resultWordText" class="text-3xl sm:text-4xl font-extrabold text-white">Морозилка</div>
+                    <div id="resultWordMeta" class="text-xs text-slate-300"></div>
+                </div>
+
+                <div class="rounded-2xl p-5 bg-rose-500/10 border border-rose-400/25 space-y-3">
+                    <div class="text-xs uppercase tracking-wider font-bold text-rose-300">Шпион в этом раунде</div>
+                    <div id="resultSpiesList" class="flex flex-wrap gap-2"></div>
+                    <div id="resultHintsBox" class="pt-2 border-t border-rose-400/15 text-xs sm:text-sm text-rose-100/90 space-y-1"></div>
+                </div>
+
+                <div id="resultVoteSummary" class="hidden rounded-2xl p-4 bg-slate-900/80 border border-slate-800 text-xs sm:text-sm text-slate-300"></div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <button
+                        type="button"
+                        onclick="startRound()"
+                        class="py-4 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition"
+                    >
+                        Следующее слово →
+                    </button>
+                    <button
+                        type="button"
+                        onclick="returnToSetupScreen()"
+                        class="py-4 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm sm:text-base border border-slate-700 transition"
+                    >
+                        Изменить настройки / темы
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: СЛОВАРЬ И ИЗБРАННОЕ -->
+    <div id="archiveModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm p-4 flex items-center justify-center">
+        <div class="glass-card rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl animate-fade-up">
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-bold text-white">📚 Словарь, избранное и история</h3>
+                    <p class="text-xs text-slate-400">Отмечайте удачные слова звёздочкой и смотрите прошедшие раунды</p>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeArchiveModal()"
+                    class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                >
+                    ✕
+                </button>
+            </div>
+
+            <div class="px-5 pt-3 flex items-center gap-2 border-b border-slate-800/80 pb-3">
+                <button
+                    type="button"
+                    id="tabFavoritesBtn"
+                    onclick="switchArchiveTab('favorites')"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition"
+                >
+                    Избранное
+                </button>
+                <button
+                    type="button"
+                    id="tabHistoryBtn"
+                    onclick="switchArchiveTab('history')"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition"
+                >
+                    История раундов
+                </button>
+            </div>
+
+            <div id="archiveModalBody" class="p-5 overflow-y-auto space-y-2.5 flex-1 text-sm"></div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: SAFARI / НА ЭКРАН ТЕЛЕФОНА -->
+    <div id="installGuideModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm p-4 flex items-center justify-center">
+        <div class="glass-card rounded-3xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-fade-up">
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-lg font-bold text-white">📲 Открыть в Safari и сохранить офлайн</h3>
+                    <p class="text-xs text-slate-400">Ссылка для браузера, скачивание файла и ярлык на iPhone</p>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeInstallGuideModal()"
+                    class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition"
+                >
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-sm text-slate-300">
+                <div id="externalUrlCard" class="rounded-2xl p-3.5 bg-slate-900/90 border border-slate-800 space-y-2.5">
+                    <div class="font-bold text-sky-300">Ссылка текущей страницы</div>
+                    <input
+                        id="currentPageUrlInput"
+                        type="text"
+                        readonly
+                        onclick="this.select()"
+                        class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700/80 text-xs text-slate-200 focus:outline-none"
+                    >
+                    <div class="flex flex-wrap gap-2">
+                        <a
+                            id="openInBrowserLink"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition"
+                        >
+                            Открыть в новом окне / Safari ↗
+                        </a>
+                        <button
+                            type="button"
+                            onclick="copyCurrentPageUrl()"
+                            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                        >
+                            Копировать ссылку
+                        </button>
+                    </div>
+                </div>
+
+                <div id="sandboxNoticeCard" class="hidden rounded-2xl p-3.5 bg-amber-500/10 border border-amber-400/30 space-y-1.5">
+                    <div class="font-bold text-amber-200">Встроенный предпросмотр без внешней ссылки</div>
+                    <p class="text-xs text-amber-100/85 leading-relaxed">
+                        Страница сейчас запущена внутри встроенного окна (<code id="sandboxSchemeLabel" class="text-amber-200"></code>), поэтому прямой ссылки для Safari у неё нет — Safari выдаст ошибку открытия страницы.
+                    </p>
+                </div>
+
+                <div class="rounded-2xl p-3.5 bg-slate-900/85 border border-slate-800 space-y-2">
+                    <div class="font-bold text-emerald-300">Скачать файл для офлайн-использования</div>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Сохраните готовый файл <strong class="text-slate-200">spy_game.html</strong> (для хостинга переименуйте его в <code class="text-slate-200">index.html</code>).
+                    </p>
+                    <button
+                        type="button"
+                        onclick="downloadStandaloneHtml()"
+                        class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition"
+                    >
+                        ⬇ Скачать spy_game.html
+                    </button>
+                </div>
+
+                <div class="rounded-2xl p-3.5 bg-slate-900/80 border border-slate-800 space-y-2">
+                    <div class="font-bold text-amber-300">Как сделать постоянный веб-сайт за 1 минуту (бесплатно)</div>
+                    <ol class="text-xs text-slate-400 leading-relaxed list-decimal list-inside space-y-1">
+                        <li>Скачайте файл кнопкой выше и переименуйте его в <code class="text-slate-200">index.html</code> (положите в пустую папку).</li>
+                        <li>Откройте <strong class="text-slate-200">app.netlify.com/drop</strong>, <strong class="text-slate-200">tiiny.host</strong> или <strong class="text-slate-200">pages.github.com</strong> и перетащите туда папку с <code class="text-slate-200">index.html</code>.</li>
+                        <li>Вы сразу получите постоянную <strong class="text-slate-200">https://</strong>-ссылку — откройте её в <strong class="text-slate-200">Safari</strong> на iPhone.</li>
+                        <li>После первого открытия игра закэшируется в браузере и будет запускаться с иконки <strong class="text-slate-200">«На экран „Домой“»</strong> даже без интернета.</li>
+                    </ol>
+                </div>
+
+                <div class="rounded-2xl p-3.5 bg-slate-900/80 border border-slate-800 space-y-1.5">
+                    <div class="font-bold text-indigo-300">Как закрепить на iPhone (Safari)</div>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        1. Откройте страницу по обычной <strong class="text-slate-200">https://</strong>-ссылке прямо в <strong class="text-slate-200">Safari</strong> (если сайт открыт в другом приложении — нажмите «Открыть в Safari» в меню этого приложения).<br>
+                        2. Нажмите <strong class="text-slate-200">«Поделиться»</strong> (квадрат со стрелкой вверх) → <strong class="text-slate-200">«На экран „Домой“»</strong>.<br>
+                        3. Настройки, порядок игроков, избранное и история раундов сохраняются в <code class="text-slate-200">localStorage</code>.
+                    </p>
+                </div>
+
+                <div class="rounded-2xl p-3.5 bg-slate-900/80 border border-slate-800 space-y-1.5">
+                    <div class="font-bold text-slate-200">Android (Chrome)</div>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Откройте страницу по обычной ссылке в Chrome → меню <span class="text-slate-200">⋮</span> → <span class="text-slate-200">«Добавить на главный экран»</span>.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'spy_game_v2_state';
+
+        const CATEGORIES = [
+            { id: 'kitchen', name: 'Кухня и еда', icon: '🍳', accent: 'emerald' },
+            { id: 'home', name: 'Дом и быт', icon: '🏠', accent: 'sky' },
+            { id: 'wardrobe', name: 'Одежда и стиль', icon: '🧥', accent: 'violet' },
+            { id: 'city', name: 'Город и транспорт', icon: '🚇', accent: 'amber' },
+            { id: 'health', name: 'Аптека и уход', icon: '🧴', accent: 'teal' },
+            { id: 'leisure', name: 'Отдых и привычки', icon: '🛋️', accent: 'indigo' },
+            { id: 'adult', name: 'Взрослые темы', icon: '🥂', accent: 'rose' },
+            { id: 'nineties', name: 'Девяностые', icon: '📼', accent: 'fuchsia' },
+            { id: 'holidays', name: 'Праздники и застолье', icon: '🎄', accent: 'amber' },
+            { id: 'spicy', name: 'Пикантное и флирт', icon: '💋', accent: 'pink' },
+            { id: 'office', name: 'Работа и офис', icon: '💼', accent: 'cyan' },
+            { id: 'travel', name: 'Путешествия и отпуск', icon: '✈️', accent: 'sky' },
+            { id: 'gadgets', name: 'Телефоны и интернет', icon: '📱', accent: 'violet' },
+            { id: 'childhood', name: 'Школа и детство', icon: '🎒', accent: 'lime' }
+        ];
+
+        const EXTRA_WORDS_V2 = {
+            // ===================== ДЕВЯНОСТЫЕ =====================
+            nineties: {
+                medium: [
+                    ['Тамагочи', 'виртуальный питомец / кормить', 'писк / брелок'],
+                    ['Денди', 'картридж / джойстик', 'Марио / телевизор'],
+                    ['Видеокассета', 'плёнка / перемотка', 'видак / прокат'],
+                    ['Видеосалон', 'тёмная комната / сеанс', 'гнусавый перевод / билетик'],
+                    ['Аудиокассета', 'карандаш / плёнка', 'магнитофон / переписать'],
+                    ['Малиновый пиджак', 'цепь / братки', 'стрелка / джип'],
+                    ['Жвачка с вкладышами', 'картинки / обёртка', 'обмен / киоск'],
+                    ['Пейджер', 'сообщение / писк', 'цифры / пояс'],
+                    ['Кнопочный телефон', 'антенна / змейка', 'кирпич / зарядка на неделю'],
+                    ['Дискотека', 'зеркальный шар / медляк', 'актовый зал / колонки'],
+                    ['Сега', 'картридж / два джойстика', 'Соник / приставка'],
+                    ['Мыльный сериал', 'слёзы / сто серий', 'вечер / домохозяйки'],
+                    ['Ларёк', 'окошко / жвачки', 'остановка / решётка'],
+                    ['Гуманитарная помощь', 'посылка / окорочка', 'дефицит / раздача'],
+                    ['Талоны', 'месяц / отоварить', 'очередь / продукты'],
+                    ['Челнок', 'клетчатая сумка / рынок', 'Турция / товар'],
+                    ['Клетчатая сумка', 'баул / вокзал', 'рынок / молния'],
+                    ['Абибас', 'подделка / три полоски', 'рынок / размер'],
+                    ['Лосины яркие', 'лайкра / кислотные цвета', 'аэробика / обтяжка'],
+                    ['Спортивный костюм', 'три полоски / шуршит', 'рынок / двор'],
+                    ['Видеомагнитофон', 'щель / кнопка Play', 'трекинг / лента'],
+                    ['Магнитола', 'кассета / антенна', 'пляж / громко'],
+                    ['Жигули', 'копейка / багажник', 'двор / дача'],
+                    ['Джинсы-варёнки', 'пятна / узор', 'рынок / модно'],
+                    ['Вещевой рынок', 'палатка / ширма для примерки', 'торг / клеёнка'],
+                    ['Интернет по модему', 'писк / телефонная линия', 'минуты / дорого'],
+                    ['Дискета', 'квадрат / мегабайты', 'школа / вирус'],
+                    ['Компьютерный клуб', 'игры / по часам', 'очередь / тёмный зал'],
+                    ['Кассетный плеер', 'наушники-вкладыши / батарейки', 'прогулка / перемотка'],
+                    ['Русское лото', 'бочонки / бланк', 'воскресенье / ожидание'],
+                    ['Телеигра с барабаном', 'буквы / сектор приз', 'вечер / ведущий'],
+                    ['Растворимый сок', 'порошок / вода', 'цвет / ложка'],
+                    ['Чупа-чупс', 'палочка / леденец', 'шарик / киоск'],
+                    ['Стрелка с братвой', 'переговоры / джипы', 'пустырь / разборка'],
+                    ['Кооператив', 'первый бизнес / вывеска', 'начало 90-х / продажи'],
+                    ['Обмен валюты', 'пункт / доллары', 'курс / табло'],
+                    ['Доллары под матрасом', 'заначка / зелёные', 'кризис / страх'],
+                    ['Дефолт', '98 год / курс', 'всё дорогое / банк'],
+                    ['Зарплата продуктами', 'выдали / крупа', 'вместо денег / завод'],
+                    ['Шоп-тур', 'сумки / автобус', 'граница / оптовка'],
+                    ['Бригада', 'кожаные куртки / стрелка', 'сериал / двор']
+                ],
+                hard: [
+                    ['Водный тетрис', 'колечки / пузырьки', 'кнопка / карман'],
+                    ['Ну, погоди! электронная', 'яйца / волк', 'корзина / батарейки'],
+                    ['Видеопрокат', 'касса / полки', 'вернуть до вечера / перемотать'],
+                    ['ДК вечером', 'музыка / вахтёр', 'танцы / дым'],
+                    ['Двойная кассета', 'запись / вкладыш', 'подруга / подписать'],
+                    ['Переписанный альбом', 'карандаш / дубль', 'качество плывёт / обложка от руки'],
+                    ['Телефонная будка', 'жетон / трубка', 'очередь / диск'],
+                    ['Телефонная карта', 'чип / минуты', 'будка / кончилась'],
+                    ['Проводное радио', 'розетка / утро', 'гимн / кухня'],
+                    ['Радиочасы', 'будильник / цифры', 'утро / радио'],
+                    ['Коробейник в электричке', 'товар / вагон', 'песня / ручки и ножи'],
+                    ['Игровые автоматы', 'жетон / джойстик', 'подвал / азарт'],
+                    ['Брелок с пищалкой', 'свист / ключи', 'находка / хлопок'],
+                    ['Наклейки «Лав из»', 'жвачка / вкладыш', 'парочка / фантик'],
+                    ['Резинка для прыжков', 'девочки / двор', 'ноги / уровни'],
+                    ['Подкладные плечи', 'пиджак / широкие', 'мода / вата'],
+                    ['Начёс на голове', 'лак / причёска', 'гребень / высота'],
+                    ['Хна и перекись', 'краска / волосы', 'эксперимент / оттенок'],
+                    ['Тени до бровей', 'синие / веки', 'косметика / ярко'],
+                    ['Кожаная куртка с рынка', 'запах / косуха', 'торг / примерка'],
+                    ['Золотая цепь', 'толщина / блеск', 'статус / рубашка'],
+                    ['Бандана', 'узел / голова', 'ковбой / лето'],
+                    ['Пивная палатка', 'очередь / кружки', 'двор / лето'],
+                    ['Белый танец', 'дамы приглашают / неловкость', 'музыка / школа'],
+                    ['Свадебная видеокассета', 'оператор / клип', 'эффекты / родня'],
+                    ['Пейджинговая служба', 'оператор / диктовать', 'сообщение / ждать'],
+                    ['Модем', 'гудки / соединение', 'линия / минуты'],
+                    ['Ваучер', 'приватизация / бумага', 'акции / обмен'],
+                    ['Финансовая пирамида', 'проценты / реклама', 'обещания / крах'],
+                    ['Челночный автобус', 'сумки / граница', 'товар / ночь'],
+                    ['Колготки в крупную сетку', 'смелость / клуб', 'нога / вечеринка'],
+                    ['Ковёр на стене', 'узор / тепло', 'гвоздь / детство'],
+                    ['Сервант', 'хрусталь / стекло', 'гости / парадный сервиз'],
+                    ['Югославская стенка', 'шкафы / мебель', 'гостиная / лакировка'],
+                    ['Музыкальный телеканал', 'клипы / хит-парад', 'вечер / звезда'],
+                    ['Кабельное ТВ во дворе', 'антенна / провод', 'каналы / сосед'],
+                    ['Пиратская кассета', 'плохой звук / дубль', 'рынок / название с ошибкой'],
+                    ['Бутылка Пепси на столе', 'праздник / газировка', 'дефицит / подарок'],
+                    ['Самодельный фейерверк', 'хлопок / двор', 'испуг / дым'],
+                    ['Жвачка Турбо', 'вкладыши / машинки', 'обмен / киоск']
+                ]
+            },
+
+            // ===================== ПРАЗДНИКИ И ЗАСТОЛЬЕ =====================
+            holidays: {
+                medium: [
+                    ['Оливье', 'ложка / миска', 'горошек / ёлка по телевизору'],
+                    ['Селёдка под шубой', 'слои / свёкла', 'стол / майонез'],
+                    ['Новогодняя ёлка', 'шишки / гирлянда', 'иголки / угол комнаты'],
+                    ['Мандарины', 'кожура / запах', 'зима / сетка'],
+                    ['Шампанское', 'пробка / пузырьки', 'бой курантов / бокал'],
+                    ['Бенгальские огни', 'искры / палочка', 'двор / загадать желание'],
+                    ['Дед Мороз', 'борода / мешок', 'внучка / посох'],
+                    ['Хлопушка', 'конфетти / хлопок', 'нить / веселье'],
+                    ['Гирлянда', 'лампочки / мигает', 'запутанная / розетка'],
+                    ['Холодец', 'студень / хрен', 'застывает / миска'],
+                    ['Именинный торт', 'свечи / загадать', 'дуть / нож'],
+                    ['Тост', 'бокал / слова', 'встали / за здоровье'],
+                    ['Подарочная упаковка', 'бант / бумага', 'скотч / тайна'],
+                    ['Скатерть', 'пятно / стол', 'гости / парадная'],
+                    ['Праздничный стол', 'салаты / тарелки', 'гости / стулья'],
+                    ['Баян', 'меха / застолье', 'песни / дядя'],
+                    ['Шашлык', 'шампуры / угли', 'маринад / дача'],
+                    ['Куранты', 'двенадцать / удары', 'желание / тишина'],
+                    ['Мишура', 'блеск / ёлка', 'шея / пылесос потом'],
+                    ['Пасхальный кулич', 'глазурь / освятить', 'яйца / весна'],
+                    ['Крашеные яйца', 'луковая шелуха / корзинка', 'стукнуться / скорлупа'],
+                    ['Масленица', 'блины / чучело', 'сжечь / горка'],
+                    ['Первое сентября', 'букет / линейка', 'бант / звонок'],
+                    ['Восьмое марта', 'тюльпаны / поздравление', 'мужчины на кухне / открытка'],
+                    ['Двадцать третье февраля', 'носки / поздравление', 'мужчины / подарок'],
+                    ['Выпускной', 'аттестат / слёзы', 'рассвет / вальс'],
+                    ['Крестины', 'купель / крестик', 'малыш / гости'],
+                    ['Новогодний корпоратив', 'коллеги / тосты', 'ёлка в офисе / утро после'],
+                    ['Утренник', 'костюм зайчика / стишок', 'родители с телефонами / ёлка'],
+                    ['Проводы зимы', 'костёр / ленты', 'песни / дым'],
+                    ['Именины', 'гости / пирог', 'поздравления / имя'],
+                    ['Банкет', 'зал / столы', 'скучный тамада / тосты'],
+                    ['Гости из другого города', 'сумки / ночёвка', 'чемодан / вокзал'],
+                    ['Тамада', 'микрофон / конкурсы', 'шутки / застолье'],
+                    ['Праздничный салют', 'небо / хлопки', 'вспышки / толпа']
+                ],
+                hard: [
+                    ['Ёлочные игрушки со стеклом', 'коробка / вата', 'хрупкое / антресоль'],
+                    ['Новогодний дождик', 'блестящие нити / ветка', 'пылесос / январь'],
+                    ['Бой тарелок', 'осколки / на счастье', 'веник / тост'],
+                    ['Сладкий подарок в мешке', 'конфеты / вафли', 'детство / новый год'],
+                    ['Вторая ёлка', 'январь / вынос', 'иголки / лестница'],
+                    ['Салат с крабовыми палочками', 'кукуруза / рис', 'майонез / миска'],
+                    ['Бутерброды со шпротами', 'масло / банка', 'хлеб / поддеть'],
+                    ['Мандариновая кожура на батарее', 'запах / тепло', 'зима / сушить'],
+                    ['Скатерть с пятном от красного вина', 'салфетка / соль', 'гости / тайком'],
+                    ['Забытый подарок', 'суета / в багажнике', 'неловко / дверь'],
+                    ['Новогодний огонёк', 'эстрада / телевизор', 'блёстки / старое кино'],
+                    ['Песни за столом', 'знакомые слова / хором', 'сбиваются / гитара'],
+                    ['Конкурс на корпоративе', 'мешки / команды', 'смех / приз'],
+                    ['Танцы на столе', 'каблуки / скатерть', 'эйфория / риск'],
+                    ['Дарить носки', 'пара / стандарт', 'подарок мужчине / набор'],
+                    ['Банка огурцов к столу', 'крышка / рассол', 'дача / закрутка'],
+                    ['Тётя с советами', 'вопрос «когда» / голос', 'стол / родня'],
+                    ['Дядя с тостом на пять минут', 'длинная история / бокал', 'встали / затянулось'],
+                    ['Двадцать пять салатов', 'тарелки / холодильник', 'неделя / доедать'],
+                    ['Новогодние обещания', 'список / январь', 'с понедельника / забыть'],
+                    ['Домашнее видео с праздника', 'камера / семья', 'неудачный ракурс / смеются'],
+                    ['Первое утро года', 'тишина / тяжёлая голова', 'рассол / шторы'],
+                    ['Оливье на завтрак', 'остатки / миска', 'первое января / холодильник'],
+                    ['Новогодний мультфильм по ТВ', 'знакомые песни / ёлка', 'детство / повтор'],
+                    ['Запах мандаринов и хвои', 'зима / ёлка', 'праздник / дом'],
+                    ['Салют с балкона', 'двор / хлопки', 'соседи / дым'],
+                    ['Ёлка в январе', 'сухая / иголки', 'не убрана / игрушки'],
+                    ['Нарядная скатерть', 'белая / вышивка', 'стол / раз в году'],
+                    ['Именинник с шариками', 'гелий / голос', 'поздравление / смешной'],
+                    ['Букет из магазина', 'целлофан / лента', 'ваза / вода'],
+                    ['Рюмка за здоровье', 'стопка / закуска', 'тост / «между первой и второй»'],
+                    ['Праздничный взбитый сливочный торт', 'крем / нож', 'коржи / свечи'],
+                    ['Новогодняя открытка', 'подпись / марка', 'почта / тёплые слова'],
+                    ['Селфи за столом', 'телефон / палка', 'все вместе / улыбки'],
+                    ['Гость, который остался ночевать', 'диван / плед', 'утро / «мы только на чай»']
+                ]
+            },
+
+            // ===================== ПИКАНТНОЕ И ФЛИРТ (не 18+) =====================
+            spicy: {
+                medium: [
+                    ['Первый поцелуй', 'волнение / дверь подъезда', 'неловкость / вечер'],
+                    ['Слоу-дэнс', 'медляк / руки на плечах', 'близко / музыка'],
+                    ['Помада на воротнике', 'след / рубашка', 'улика / объяснения'],
+                    ['Бутылочка', 'вращается / круг', 'поцелуй / вечеринка'],
+                    ['Правда или действие', 'выбор / круг друзей', 'откровенность / смех'],
+                    ['Комплимент', 'улыбка / слова', 'лёгкий румянец / приятно'],
+                    ['Свидание в кино', 'последний ряд / попкорн', 'темнота / руки'],
+                    ['Букет цветов', 'розы / вручить', 'улыбка / вазы'],
+                    ['Романтический ужин при свечах', 'свечи / вино', 'приглушённый свет / повод'],
+                    ['Сваха', 'знакомство / жених', 'невеста / сватовство'],
+                    ['Утро в чужой квартире', 'непривычный потолок / тапочки', 'тишина / «где я»'],
+                    ['Любовная записка', 'сложена / сердечко', 'парта / передать'],
+                    ['Бывшая', 'старые фото / удалить', 'случайная встреча / неловко'],
+                    ['Бывший', 'номер в телефоне / удалить', 'внезапное сообщение / молчать'],
+                    ['Первый танец молодожёнов', 'зал / вальс', 'свидетели / туфли'],
+                    ['Предложение руки и сердца', 'колено / кольцо', 'ресторан / «да»'],
+                    ['Любовное письмо', 'конверт / слова', 'почерк / ожидание'],
+                    ['Ревность', 'взгляд / вопросы', 'чужое сообщение / тишина'],
+                    ['Медовый месяц', 'отель / море', 'первые дни / отпуск'],
+                    ['Серенада', 'гитара / под окном', 'ночь / голос'],
+                    ['Подарок на годовщину', 'коробочка / сюрприз', 'дата / ужин'],
+                    ['Кулон с фото', 'цепочка / медальон', 'на память / застёжка'],
+                    ['Совместное фото в рамке', 'стена / улыбка', 'спальня / память'],
+                    ['Свидание на крыше', 'город / вид', 'огни / вино'],
+                    ['Первая ссора', 'повышенный тон / тишина', 'мирились / мелочь'],
+                    ['Танго', 'ритм / партнёр', 'страсть / шаги'],
+                    ['Любовный треугольник', 'трое / драма', 'выбор / сериал'],
+                    ['Роза в зубах', 'танец / шутка', 'шипы / кино'],
+                    ['Букет на первое свидание', 'нервы / цветы', 'вручить / улыбка'],
+                    ['Поцелуй в щёку', 'чмок / лёгкость', 'приветствие / румянец'],
+                    ['Шёлковый халат', 'гладкий / пояс', 'утро / спальня'],
+                    ['Шампанское в ванне', 'пена / бокал', 'свечи / расслабление'],
+                    ['Первое «я тебя люблю»', 'пауза / волнение', 'вечер / ответ'],
+                    ['Любовная переписка', 'смайлики / поздний час', 'телефон / улыбка'],
+                    ['Кольцо на палец', 'размер / блеск', 'торжественный момент / палец']
+                ],
+                hard: [
+                    ['Румянец от комплимента', 'щёки / лёгкость', 'неловко / приятно'],
+                    ['Взгляд поверх бокала', 'зал / улыбка', 'молчаливый флирт / вечер'],
+                    ['Случайное касание рук', 'искра / стол', 'взгляд / пауза'],
+                    ['Флирт в лифте', 'кнопки / пауза', 'взгляд / этаж'],
+                    ['Пикантная шутка', 'смех / «ой, всё»', 'компания / румянец'],
+                    ['Намёк', 'недосказанность / улыбка', 'смысл между строк / пауза'],
+                    ['Танец для двоих на кухне', 'музыка / полумрак', 'ночь / улыбка'],
+                    ['Любовная записка на зеркале', 'помада / утро', 'сюрприз / ванная'],
+                    ['Сообщение «не тому»', 'ужас / удалить', 'исправить / поздно'],
+                    ['Стриптиз-шутка на дне рождения', 'смех / хохот', 'торт / гости'],
+                    ['Ролевая игра с шарфиком', 'шутка / образ', 'смех / вечер'],
+                    ['Подмигнуть', 'один глаз / улыбка', 'сигнал / зал'],
+                    ['Поцелуй под омелой', 'ветка / традиция', 'зима / гости'],
+                    ['Тайный поклонник', 'букет без записки / подарки', 'догадки / подруги'],
+                    ['Прятки в темноте', 'шорох / хохот', 'дача / вечер'],
+                    ['Утро после вечеринки', 'тишина / улыбка', 'ночные истории / кофе'],
+                    ['Бокал вина на двоих', 'два бокала / тишина', 'взгляд / вечер'],
+                    ['Страстный танец на свадьбе', 'круг / аплодисменты', 'гости / вспышки'],
+                    ['Неловкая пауза после шутки', 'смех / тишина', 'взгляды / румянец'],
+                    ['Романтический вечер на кухне', 'свечи / рецепт', 'смех / поздно'],
+                    ['Любовный гороскоп', 'знаки / предсказания', 'смех / читать вслух'],
+                    ['Помятая рубашка', 'утро / складки', 'торопиться / улыбка'],
+                    ['Каблуки в руках', 'после танцев / тротуар', 'босиком / смех'],
+                    ['Сумка с запасным платьем', 'на всякий случай / молния', 'ночь / подруги'],
+                    ['Новая причёска для него', 'салон / сюрприз', 'комплимент / взгляд'],
+                    ['Любовь с первого взгляда', 'толпа / искра', 'кино / «судьба»'],
+                    ['Любимая песня на двоих', 'радио / память', 'танец / улыбка'],
+                    ['Поздний звонок', 'после полуночи / улыбка', 'тихий голос / телефон'],
+                    ['Подруга, которая всё знает', 'шёпот / секреты', 'кухня / чай'],
+                    ['Список «что надеть»', 'гардероб / сомнения', 'зеркало / подруга'],
+                    ['Нелепая фотография на память', 'смех / альбом', 'хранить / показывать гостям'],
+                    ['Чужой номер на салфетке', 'бар / ручка', 'смелость / позвонить'],
+                    ['Поцелуй на прощание у подъезда', 'пауза / фонарь', 'ночь / улыбка'],
+                    ['Шарф с запахом духов', 'шея / память', 'шкаф / улыбка'],
+                    ['Крик «горько»', 'свадьба / гости', 'поцелуй / счёт']
+                ]
+            },
+
+            // ===================== РАБОТА И ОФИС =====================
+            office: {
+                medium: [
+                    ['Совещание', 'стол / планёрка', 'презентация / скука'],
+                    ['Принтер', 'бумага / замятие', 'очередь / тонер'],
+                    ['Кофе-машина', 'кнопка / стаканчик', 'очередь / утро'],
+                    ['Дедлайн', 'срок / ночь', 'сроки горят / нервы'],
+                    ['Отпуск', 'заявление / подпись', 'чемодан / отсчёт дней'],
+                    ['Корпоративная почта', 'письма / копия', 'ответить всем / входящие'],
+                    ['Планёрка', 'стоя / пятнадцать минут', 'отчёты / начальник'],
+                    ['Обед в офисе', 'контейнер / микроволновка', 'коллеги / перерыв'],
+                    ['Бейдж', 'шнурок / фото', 'вход / охрана'],
+                    ['Начальник', 'кабинет / задачи', 'строгий взгляд / подпись'],
+                    ['Коллега-болтун', 'рассказы / обеденный перерыв', 'уши / кофе'],
+                    ['Пятница вечером', 'ожидание / сборы', 'выходные / офис пустеет'],
+                    ['Зарплата', 'карта / дата', 'выдох / планы'],
+                    ['Премия', 'надежда / конверт', 'радость / благодарность'],
+                    ['Новый сотрудник', 'знакомство / стол', 'экскурсия / улыбка'],
+                    ['Увольнение', 'заявление / коробка', 'прощание / кабинет'],
+                    ['Собеседование', 'резюме / волнение', 'вопросы / улыбка'],
+                    ['Рабочий чат', 'уведомления / поздно', 'сообщения / скриншот'],
+                    ['Видеозвонок', 'камера / «вы на беззвучном»', 'экран / фон'],
+                    ['Удалёнка', 'пижама снизу / ноутбук', 'кот / кухня'],
+                    ['Опоздание', 'пробка / тихо войти', 'взгляд начальника / извинения'],
+                    ['Больничный', 'температура / справка', 'дом / чай'],
+                    ['Корпоративная вечеринка', 'коллеги / тосты', 'танцы / утро после'],
+                    ['Тимбилдинг', 'игры / команда', 'верёвки / смех'],
+                    ['Рабочий стол', 'бумаги / кружка', 'беспорядок / монитор'],
+                    ['Стикеры', 'жёлтые / напоминания', 'монитор / клейкие'],
+                    ['Скрепка', 'металл / бумага', 'стопка / гнётся'],
+                    ['Степлер', 'щелчок / скобы', 'бумаги / стол'],
+                    ['Офисный стул', 'колёсики / регулировка', 'спина / крутится'],
+                    ['Папка с документами', 'файлы / скоросшиватель', 'шкаф / подпись']
+                ],
+                hard: [
+                    ['Письмо с ошибкой «ответить всем»', 'неловкость / отправить', 'ужас / отозвать'],
+                    ['Забытый пароль на работе', 'поле ввода / сброс', 'айтишник / очередь'],
+                    ['Планёрка в пятницу в шесть', 'взгляды на часы / тоска', 'тишина / «ещё минутку»'],
+                    ['Скрытая вкладка при приближении начальника', 'быстрое нажатие / окно', 'сердце / клавиши'],
+                    ['Рабочая кружка', 'надпись / пятна', 'стол / любимая'],
+                    ['Холодильник в офисе', 'подписанные контейнеры / запах', 'пропавший йогурт / записка'],
+                    ['Корпоративный чат с мемами', 'смайлики / поздно', 'веселье / начальник читает'],
+                    ['Кулер', 'разговоры / вода', 'сплетни / очередь'],
+                    ['Совещание, которое могло быть письмом', 'часы / тоска', 'слайды / «итак»'],
+                    ['Подарок на день рождения коллеги', 'сбор денег / открытка', 'тост / торт'],
+                    ['Сбор денег на подарок', 'конверт / список', 'неловко / «сколько»'],
+                    ['Поздний вечер в офисе', 'пустые столы / свет', 'уборщица / кофе'],
+                    ['Отчёт за квартал', 'таблицы / цифры', 'правки / сдать'],
+                    ['Презентация для директора', 'слайды / волнение', 'указка / вопросы'],
+                    ['Отпуск, который отменили', 'чемодан / звонок', 'обида / срочно'],
+                    ['Лифт с начальником', 'неловкая тишина / кнопки', 'этажи / улыбка'],
+                    ['Обед в одиночестве за монитором', 'контейнер / экран', 'тишина / крошки'],
+                    ['Собеседование, где спросили про слабости', 'пауза / «перфекционизм»', 'улыбка / вопросы'],
+                    ['Новый босс', 'перемены / слухи', 'собрание / тревога'],
+                    ['Сокращение штата', 'слухи / тревога', 'списки / тишина'],
+                    ['Коллега, который всё время «на созвоне»', 'наушники / жесты', 'шёпот / окно'],
+                    ['Офисный романтик', 'взгляды / кофе', 'сплетни / лифт'],
+                    ['Цветок на подоконнике', 'полив / забыли', 'кабинет / листья'],
+                    ['День рождения компании', 'торт / речь', 'логотип / шарики'],
+                    ['Годовой отчёт', 'цифры / слайды', 'совет директоров / галстук'],
+                    ['Кабинет с табличкой', 'дверь / фамилия', 'тишина / стук'],
+                    ['Список дел на понедельник', 'ручка / пятница', 'стикер / забыть'],
+                    ['Ночная смена', 'чай / тишина', 'экран / охрана'],
+                    ['Выход на пенсию', 'подарок / речь', 'цветы / прощание'],
+                    ['Офисный аутсорс', 'заказчик / правки', 'сроки / ТЗ']
+                ]
+            },
+
+            // ===================== ПУТЕШЕСТВИЯ И ОТПУСК =====================
+            travel: {
+                medium: [
+                    ['Чемодан', 'колёсики / замок', 'сборы / перевес'],
+                    ['Паспорт', 'обложка / фото', 'граница / страницы'],
+                    ['Виза', 'наклейка / посольство', 'очередь / документы'],
+                    ['Билет на самолёт', 'посадка / рейс', 'место / регистрация'],
+                    ['Гостиница', 'ресепшн / ключ', 'номер / завтрак'],
+                    ['Шведский стол', 'тарелки / очередь', 'много еды / завтрак'],
+                    ['Пляж', 'песок / зонт', 'крем / волны'],
+                    ['Солнцезащитный крем', 'тюбик / плечи', 'ожог / лето'],
+                    ['Экскурсия', 'гид / группа', 'наушники / автобус'],
+                    ['Сувенир', 'магнит / лавка', 'подарок / полка'],
+                    ['Трансфер', 'табличка / встречают', 'аэропорт / автобус'],
+                    ['Таможня', 'очередь / декларация', 'сумки / досмотр'],
+                    ['Чаевые', 'официант / сдача', 'ресторан / монеты'],
+                    ['Путеводитель', 'карта / страницы', 'достопримечательности / автор'],
+                    ['Палатка', 'колышки / молния', 'поход / ночь'],
+                    ['Спальный мешок', 'молния / тепло', 'поход / ночь'],
+                    ['Купе', 'полка / проводница', 'чай / попутчик'],
+                    ['Плацкарт', 'боковая полка / бельё', 'запах / поезд'],
+                    ['Вокзал', 'табло / перрон', 'отправление / чемодан'],
+                    ['Круиз', 'палуба / каюта', 'порты / бассейн'],
+                    ['Отель «всё включено»', 'браслет / бар', 'шведский стол / море'],
+                    ['Багаж', 'лента / ожидание', 'чемодан / карусель'],
+                    ['Паспортный контроль', 'окошко / штамп', 'очередь / фото'],
+                    ['Автостоп', 'рука / дорога', 'попутка / рюкзак'],
+                    ['Карта метро в чужом городе', 'цвета / пересадки', 'растерянность / схема'],
+                    ['Гид с зонтиком', 'группа / маршрут', 'толпа / голос'],
+                    ['Бунгало', 'пальмы / домик', 'море / отпуск'],
+                    ['Прокат машины', 'ключи / страховка', 'договор / чужой город'],
+                    ['Рюкзак туриста', 'лямки / вещи', 'поход / вес'],
+                    ['Фотоаппарат на шее', 'туристы / вспышка', 'кадры / достопримечательность']
+                ],
+                hard: [
+                    ['Перевес багажа', 'весы / доплата', 'вынимать вещи / очередь'],
+                    ['Опоздание на рейс', 'бег / табло', 'закрытая стойка / нервы'],
+                    ['Потерянный чемодан', 'лента / ожидание', 'заявление / нервы'],
+                    ['Отпускной загар', 'полосы / бретельки', 'пляж / плечи'],
+                    ['Обгоревшая спина', 'краснота / сметана', 'пляж / боль'],
+                    ['Шезлонг у бассейна', 'полотенце / занято', 'утро / полотенце раньше'],
+                    ['Полотенце на лежаке', 'занято / утро', 'бассейн / соседи'],
+                    ['Магнит на холодильник', 'сувенир / дверца', 'коллекция / поездка'],
+                    ['Банка с песком из поездки', 'сувенир / полка', 'море / память'],
+                    ['Ночёвка на вокзале', 'скамейки / чемодан', 'пересадка / сон'],
+                    ['Разговор с попутчиком', 'купе / чай', 'исповедь / ночь'],
+                    ['Утренний рынок в чужой стране', 'специи / торг', 'запахи / улыбки'],
+                    ['Страховка путешественника', 'полис / документ', 'на всякий случай / бумага'],
+                    ['Первый день в отпуске', 'тишина / расслабленность', 'пляж / телефон выключен'],
+                    ['Последний день в отпуске', 'грусть / чемодан', 'сувениры / самолёт'],
+                    ['Заграничные чаевые', 'монетки / официант', 'неловкость / сколько'],
+                    ['Путеводитель на разговорном языке', 'фразы / произношение', 'смех / «где туалет»'],
+                    ['Автобусная экскурсия', 'гид / микрофон', 'остановки / усталость'],
+                    ['Тропический дождь', 'ливень / пальмы', 'зонт / внезапно'],
+                    ['Отель с видом на стройку', 'ожидание / реальность', 'фото / разочарование'],
+                    ['Утренний шторм', 'ветер / волны', 'пляж закрыт / тучи'],
+                    ['Переполненный пляж', 'зонтики / люди', 'нет места / шум'],
+                    ['Номер с видом на море', 'балкон / шум волн', 'кофе / утро'],
+                    ['Отпускные фото', 'селфи / закат', 'пальмы / альбом'],
+                    ['Багажная ленточка', 'цвет / чемодан', 'узнать / карусель'],
+                    ['Бесплатный Wi-Fi в аэропорту', 'сеть / пароль', 'очередь / розетка'],
+                    ['Пересадка на шесть часов', 'скамейка / кофе', 'табло / скука'],
+                    ['Ночной перелёт', 'подушка / тишина', 'иллюминатор / сон'],
+                    ['Лимонад на набережной', 'трубочка / вечер', 'прогулка / огни'],
+                    ['Купание ночью', 'вода / тишина', 'звёзды / смех']
+                ]
+            },
+
+            // ===================== ТЕЛЕФОНЫ И ИНТЕРНЕТ =====================
+            gadgets: {
+                medium: [
+                    ['Смартфон', 'экран / приложения', 'зарядка / карман'],
+                    ['Зарядка', 'провод / розетка', 'процент / дома'],
+                    ['Селфи-палка', 'раздвижная / кадр', 'туристы / телефон'],
+                    ['Скриншот', 'экран / кнопки', 'доказательство / переписка'],
+                    ['Голосовое сообщение', 'запись / длинное', 'ухо / подруга'],
+                    ['Стикер', 'картинка / чат', 'эмоция / отправить'],
+                    ['Хэштег', 'решётка / пост', 'тренд / подпись'],
+                    ['Лайк', 'сердечко / палец', 'пост / реакция'],
+                    ['Видео в сторис', 'сутки / кружок', 'друзья / фильтр'],
+                    ['Wi-Fi', 'пароль / сеть', 'роутер / сигнал'],
+                    ['Роутер', 'лампочки / антенна', 'перезагрузить / коридор'],
+                    ['Умные часы', 'шаги / пульс', 'зарядка / уведомления'],
+                    ['Беспроводные наушники', 'кейс / потерять', 'музыка / одна штука'],
+                    ['Колонка', 'басы / блютуз', 'вечеринка / громко'],
+                    ['Планшет', 'экран / стилус', 'диван / сериал'],
+                    ['Ноутбук', 'клавиатура / зарядка', 'колени / работа'],
+                    ['Мессенджер', 'чат / галочки', 'сообщения / уведомления'],
+                    ['Онлайн-покупка', 'корзина / оплата', 'курьер / ожидание'],
+                    ['Курьер', 'коробка / звонок', 'дверь / посылка'],
+                    ['Пароль', 'символы / забыл', 'сброс / поле'],
+                    ['Банковское приложение', 'баланс / пуш', 'карта / перевод'],
+                    ['QR-код', 'квадрат / сканер', 'ссылка / меню'],
+                    ['Кнопка «отправить»', 'палец / сообщение', 'не вернуть / тишина'],
+                    ['Групповой чат', 'сообщения / мем', 'родственники / тишина'],
+                    ['Смайлик', 'жёлтый / эмоция', 'сообщение / улыбка']
+                ],
+                hard: [
+                    ['Режим «не беспокоить»', 'луна / тишина', 'ночь / звонки'],
+                    ['Разряженный телефон', 'один процент / паника', 'розетка / поиск'],
+                    ['Потерянный телефон', 'карманы / звонок', 'паника / найден'],
+                    ['Треснувший экран', 'паутина / падение', 'чехол / пальцы'],
+                    ['Бесконечная лента', 'палец / листать', 'полночь / не оторваться'],
+                    ['Сообщение «прочитано, но не отвечено»', 'галочки / тишина', 'обида / пауза'],
+                    ['Скриншот переписки подруге', 'экран / «смотри»', 'шёпот / разбор'],
+                    ['Заметки в телефоне', 'список / забытый', 'мысли / хаос'],
+                    ['Налипшие уведомления', 'красные цифры / иконка', 'тысячи / игнорировать'],
+                    ['Автозамена', 'смешной текст / опечатка', 'смысл меняется / извинения'],
+                    ['Забытый пароль от Wi-Fi', 'роутер / наклейка', 'гости / поиск'],
+                    ['Аватарка из прошлого', 'старое фото / профиль', 'смех / молодость'],
+                    ['Видеозвонок с родственниками', 'экран / громко', 'бабушка / «слышно?»'],
+                    ['Рассылка спама', 'почта / удалить', 'реклама / отписаться'],
+                    ['Прокрутка старых фото', 'ностальгия / галерея', 'смех / вечер'],
+                    ['Обновление приложения', 'полоса / ожидание', 'новая версия / «пока не работает»'],
+                    ['Принудительная перезагрузка', 'кнопка / логотип', 'зависло / ожидание'],
+                    ['Пропущенный звонок', 'красная иконка / номер', 'перезвонить / «кто это»'],
+                    ['Случайный звонок из кармана', 'шорохи / «алло»', 'неловкость / голос'],
+                    ['Сообщение «ты тут?»', 'ожидание / тишина', 'нервы / галочки'],
+                    ['Забытый логин', 'поле / почта', 'восстановить / код'],
+                    ['Смартфон в бассейне', 'вода / рис', 'паника / тишина'],
+                    ['Фото с закрытыми глазами', 'удалить / дубль', 'групповой снимок / смех'],
+                    ['Зависший ноутбук', 'круг / ожидание', 'перезагрузка / нервы'],
+                    ['Сломанная зарядка', 'провод / изолента', 'контакт / ищем другую']
+                ]
+            },
+
+            // ===================== ШКОЛА И ДЕТСТВО =====================
+            childhood: {
+                medium: [
+                    ['Дневник', 'оценки / подпись родителей', 'замечание / портфель'],
+                    ['Школьная форма', 'передник / галстук', 'утюг / пятно'],
+                    ['Звонок на перемену', 'трель / коридор', 'крики / бежать'],
+                    ['Контрольная', 'листок / тишина', 'шпаргалка / тревога'],
+                    ['Шпаргалка', 'мелкий почерк / рукав', 'тайком / учитель'],
+                    ['Школьная столовая', 'компот / булочка', 'очередь / поднос'],
+                    ['Доска и мел', 'тряпка / пыль', 'дежурный / учитель'],
+                    ['Портфель', 'лямки / пенал', 'тяжёлый / учебники'],
+                    ['Пенал', 'ручки / линейка', 'молния / стёрка'],
+                    ['Пионерский галстук', 'узел / красный', 'линейка / значок'],
+                    ['Лагерь', 'отряд / вожатый', 'костёр / смена'],
+                    ['Вожатый', 'гитара / отряд', 'свисток / лагерь'],
+                    ['Школьная дискотека', 'колонки / медляк', 'актовый зал / туфли'],
+                    ['Выпускной бал', 'платье / вальс', 'рассвет / аттестат'],
+                    ['Классный руководитель', 'родительское собрание / строго', 'журнал / голос'],
+                    ['Прогул', 'дневник / записка', 'улица / тайком'],
+                    ['Записка от родителей', 'почерк / оправдание', 'справка / учитель'],
+                    ['Домашка', 'тетрадь / вечер', 'сделать / забыть'],
+                    ['Каникулы', 'свобода / лето', 'двор / будильник выключен'],
+                    ['Двор', 'качели / песочница', 'друзья / вечер'],
+                    ['Прятки', 'считалка / ищем', 'двор / ёлки'],
+                    ['Классики', 'мел / асфальт', 'камешек / прыжки'],
+                    ['Скакалка', 'ручки / прыжки', 'двор / счёт'],
+                    ['Вышибалы', 'мяч / круг', 'увернуться / команда'],
+                    ['Снежки', 'варежки / сугроб', 'крепость / двор'],
+                    ['Санки', 'горка / верёвка', 'снег / варежки'],
+                    ['Велосипед «Школьник»', 'рама / звонок', 'лето / коленки'],
+                    ['Первая любовь в классе', 'записка / парта', 'стеснение / косички'],
+                    ['Последний звонок', 'лента / колокольчик', 'слезы / линейка'],
+                    ['Аттестат', 'оценки / корочка', 'выпускной / экзамены']
+                ],
+                hard: [
+                    ['Сменка в мешке', 'коридор / дежурный', 'забыл дома / кеды'],
+                    ['Вызов к доске', 'тишина в классе / мел', 'взгляд в пол / журнал'],
+                    ['Двойка карандашом', 'исправить / дневник', 'шанс / учитель'],
+                    ['Родительское собрание', 'вечер / тревога дома', 'оценки / разговор'],
+                    ['Дежурство по классу', 'ведро / доска', 'после уроков / стулья'],
+                    ['Записка по рядам', 'сложенный листок / парта', 'перехват / смех'],
+                    ['Секретики под стеклом', 'фантик / земля', 'двор / тайна'],
+                    ['Шалаш во дворе', 'ветки / покрывало', 'штаб / лето'],
+                    ['Королевская ночь в лагере', 'зубная паста / шёпот', 'вожатый / фонарик'],
+                    ['Страшилки у костра', 'тёмный лес / голос', 'мурашки / лагерь'],
+                    ['Жвачка под партой', 'пальцы / сюрприз', 'урок / урок труда'],
+                    ['Промокашка в тетради', 'чернила / клякса', 'обложка / перьевая ручка'],
+                    ['Обложка из газеты', 'учебник / сгибы', 'сентябрь / аккуратность'],
+                    ['Фотография всего класса', 'три ряда / фотограф', '«не моргать» / альбом'],
+                    ['Тетрадь в косую линейку', 'прописи / наклон', 'первый класс / перо'],
+                    ['Анкета для друзей', 'вопросы / наклейки', 'тетрадь / секреты'],
+                    ['Вырезанные снежинки на окно', 'ножницы / бумага', 'декабрь / мыло'],
+                    ['Стенгазета', 'ватман / фломастеры', 'праздник / коридор'],
+                    ['Пионерский костёр', 'искры / песни', 'закрытие смены / круг'],
+                    ['Летнее чтение по списку', 'библиотека / август', 'дневник читателя / толстая книга'],
+                    ['Поход всем классом', 'рюкзаки / котелок', 'лес / гитара'],
+                    ['Школьный медосмотр', 'коридор / рост и вес', 'кабинет врача / прививка'],
+                    ['Клякса в чистовике', 'переписывать / слёзы', 'вечер / ручка'],
+                    ['Перемена в буфете', 'пирожок / звонок', 'очередь / мелочь'],
+                    ['Первая парта перед учителем', 'на виду / без шпаргалок', 'рассадка / дисциплина']
+                ]
+            }
+        };
+
+        function buildHouseholdWordBank() {
+            const rawByCategory = {
+                kitchen: [
+                    ['Морозилка', 'запасы / снег', 'тихий резерв / лёд'],
+                    ['Дуршлаг', 'лишнее уходит / отверстия', 'пар / поток'],
+                    ['Штопор', 'спираль / вечерний повод', 'усилие / глубина'],
+                    ['Термос', 'долгая память о тепле / колба', 'дорога / крышка'],
+                    ['Сковорода', 'шипение / ручка', 'масло / румянец'],
+                    ['Тостер', 'внезапный прыжок / утро', 'хруст / пара ломтиков'],
+                    ['Венчик', 'быстрый круг / воздух', 'пена / лёгкость'],
+                    ['Скалка', 'давление / ровный слой', 'дерево / раскатка'],
+                    ['Тёрка', 'острые грани / стружка', 'пальцы / измельчение'],
+                    ['Половник', 'глубокий черпак / пар', 'край кастрюли / порция'],
+                    ['Чайник со свистком', 'сигнал с кухни / пар', 'забывчивость / кипение'],
+                    ['Разделочная доска', 'следы ножа / опора', 'крошки / поверхность'],
+                    ['Хлебница', 'закрытая крышка / свежесть', 'крошки / угол стола'],
+                    ['Сахарница', 'сладкий запас / ложка', 'утро / кристаллы'],
+                    ['Солонка', 'щепотка / мелкие дырочки', 'мера / вкус'],
+                    ['Мясорубка', 'тяжёлый винт / усилие', 'край стола / фарш'],
+                    ['Микроволновка', 'короткий звонок / вращение', 'спешка / разогрев'],
+                    ['Вытяжка', 'шум над головой / запах', 'подсветка / тяга'],
+                    ['Фартук', 'защита от брызг / завязки', 'готовка / ткань'],
+                    ['Прихватка', 'горячий край / ткань', 'духовка / спасение'],
+                    ['Сито', 'мелкая сетка / пыль', 'воздушность / просеивание'],
+                    ['Кувшин', 'прозрачный бок / носик', 'жажда / прохлада'],
+                    ['Соусник', 'маленький носик / добавка', 'акцент / стол'],
+                    ['Ступка с пестиком', 'аромат / растирание', 'тяжесть / специи'],
+                    ['Формочка для льда', 'ячейки / холод', 'вечер / коктейль'],
+                    ['Казан', 'толстые стенки / костёр', 'томление / компания'],
+                    ['Турка', 'песок или огонь / пенка', 'утро / внимание'],
+                    ['Френч-пресс', 'поршень / заварка', 'пауза / осадок'],
+                    ['Контейнер с крышкой', 'обед с собой / защёлки', 'холодильник / порядок'],
+                    ['Губка для посуды', 'пена / жёсткий слой', 'раковина / влага'],
+                    ['Полотенце вафельное', 'клетка / сухие руки', 'крючок / кухня'],
+                    ['Овощечистка', 'тонкая лента / лезвие', 'экономия / кожура'],
+                    ['Заварочный чайник', 'носик / крышечка', 'пауза / беседа'],
+                    ['Бульонница', 'две ручки / тепло', 'обед / глубина'],
+                    ['Подставка под горячее', 'пробка или дерево / след', 'защита / центр стола'],
+                    ['Маслёнка', 'закрытый брусок / завтрак', 'нож / холодильник'],
+                    ['Чеснокодавка', 'рычаг / резкий аромат', 'мелкие дырочки / усилие'],
+                    ['Мерный стакан', 'деления / точность', 'рецепт / объём'],
+                    ['Пекарская бумага', 'рулон / противень', 'не прилипает / хруст'],
+                    ['Кофемолка', 'шум по утрам / зёрна', 'аромат / помол']
+                ],
+                home: [
+                    ['Антресоль', 'высота / забытые коробки', 'коридор / прошлое'],
+                    ['Плинтус', 'край пола / щель', 'пыль / граница'],
+                    ['Домофон', 'трубка в прихожей / код', 'гость / звонок'],
+                    ['Глазок в двери', 'искажённый круг / тишина', 'проверка / порог'],
+                    ['Подоконник', 'граница улицы / цветы', 'утро / свет'],
+                    ['Карниз', 'высота над окном / кольца', 'шторы / крепление'],
+                    ['Батарея отопления', 'рёбра / зима', 'тепло / сушка'],
+                    ['Счётчик воды', 'маленькие цифры / пломба', 'конец месяца / труба'],
+                    ['Автомат в щитке', 'щелчок / темнота', 'нагрузка / коридор'],
+                    ['Удлинитель', 'несколько гнёзд / провод', 'нехватка / угол'],
+                    ['Робот-пылесос', 'тихий круг / препятствия', 'база / маршрут'],
+                    ['Сушилка для белья', 'раскладные прутья / влага', 'балкон / стирка'],
+                    ['Гладильная доска', 'узкий край / пар', 'складки / устойчивость'],
+                    ['Отпариватель', 'горячий пар / вешалка', 'деликатность / ткань'],
+                    ['Стремянка', 'несколько ступеней / лампочка', 'высота / равновесие'],
+                    ['Придверный коврик', 'уличная пыль / порог', 'вход / обувь'],
+                    ['Ключница', 'крючки у выхода / порядок', 'спешка / связка'],
+                    ['Тюль', 'лёгкая тень / окно', 'ветер / прозрачность'],
+                    ['Жалюзи', 'полоски / угол света', 'шнурок / тень'],
+                    ['Ночник', 'мягкий круг / полумрак', 'розетка / сон'],
+                    ['Увлажнитель воздуха', 'холодный пар / зима', 'дыхание / тишина'],
+                    ['Корзина для белья', 'крышка / ожидание стирки', 'ванная / порядок'],
+                    ['Вантуз', 'резина / давление', 'засор / спасение'],
+                    ['Ершик', 'скрытый угол / чистота', 'подставка / ванная'],
+                    ['Шторка для ванной', 'кольца / брызги', 'край / влага'],
+                    ['Полотенцесушитель', 'тёплая труба / ванная', 'сухость / металл'],
+                    ['Комод', 'выдвижные ящики / порядок', 'спальня / мелочи'],
+                    ['Пуфик', 'мягкий куб / прихожая', 'обувь / компактность'],
+                    ['Вешалка-плечики', 'форма плеч / шкаф', 'крючок / гардероб'],
+                    ['Чехол для одежды', 'молния / сезон', 'пыль / хранение'],
+                    ['Вакуумный пакет', 'пылесос / сжатие', 'объём / шкаф'],
+                    ['Термометр за окном', 'липучка / утренний взгляд', 'одежда по погоде / стекло'],
+                    ['Москитная сетка', 'рамка / лето', 'вечерний свет / защита'],
+                    ['Дверной стопор', 'удар о стену / тишина', 'пол / ограничитель'],
+                    ['Ароматизатор с палочками', 'флакон / лёгкий фон', 'полка / настроение'],
+                    ['Плед', 'вечерний диван / мягкость', 'прохлада / уют'],
+                    ['Декоративная подушка', 'диван / акцент', 'форма / отдых'],
+                    ['Лоток для обуви', 'бортики / слякоть', 'прихожая / чистота'],
+                    ['Ящик для инструментов', 'защёлка / тяжёлый', 'балкон / ремонт'],
+                    ['Мусорное ведро с педалью', 'нажатие ногой / крышка', 'кухня / пакет']
+                ],
+                wardrobe: [
+                    ['Тренч', 'пояс / переменчивая погода', 'воротник / классика'],
+                    ['Водолазка', 'высокое горло / тепло', 'база / облегание'],
+                    ['Кардиган', 'пуговицы / мягкость', 'прохладный офис / слой'],
+                    ['Лоферы', 'без шнурков / кожа', 'шаг / межсезонье'],
+                    ['Челси', 'эластичная вставка / щиколотка', 'осень / ботинки'],
+                    ['Пуховик', 'объём / мороз', 'молния / зима'],
+                    ['Парка', 'капюшон / ветер', 'длинный крой / город'],
+                    ['Бомбер', 'резинка по низу / молния', 'лёгкость / весна'],
+                    ['Жилет дутый', 'без рукавов / тепло', 'машина / прогулка'],
+                    ['Свитшот', 'мягкий трикотаж / круглый вырез', 'свобода / выходной'],
+                    ['Худи', 'капюшон / карман спереди', 'шнурки / комфорт'],
+                    ['Брюки палаццо', 'широкий шаг / движение', 'высокая талия / ткань'],
+                    ['Джинсы мом', 'плотный деним / свобода', 'высокая посадка / база'],
+                    ['Пиджак оверсайз', 'линия плеч / свобода', 'образ / слой'],
+                    ['Рубашка льняная', 'лёгкая помятость / жара', 'лето / дыхание'],
+                    ['Шёлковый платок', 'узел на шее / акцент', 'сумка / изящество'],
+                    ['Кашемировый шарф', 'мягкость / холод', 'шея / тепло'],
+                    ['Берет', 'наклон / прогулка', 'осень / настроение'],
+                    ['Панама', 'мягкие поля / солнце', 'лето / тень'],
+                    ['Кепи', 'козырёк / характер', 'прогулка / стиль'],
+                    ['Перчатки кожаные', 'тонкая посадка / руль', 'прохлада / кисти'],
+                    ['Варежки', 'все пальцы вместе / мороз', 'снег / тепло'],
+                    ['Термобельё', 'второй слой / мороз', 'невидимость / тепло'],
+                    ['Гольфы', 'высокий край / сапоги', 'тепло / трикотаж'],
+                    ['Подтяжки', 'зажимы / спина', 'альтернатива ремню / стиль'],
+                    ['Ремень плетёный', 'без фиксированных дырок / талия', 'текстура / посадка'],
+                    ['Запонки', 'манжета / вечер', 'металл / деталь'],
+                    ['Брошь', 'булавка / лацкан', 'акцент / винтаж'],
+                    ['Солнцезащитные очки', 'тёмные линзы / яркий день', 'футляр / взгляд'],
+                    ['Кросс-боди сумка', 'длинный ремень / свободные руки', 'город / мелочи'],
+                    ['Шопер', 'две ручки / покупки', 'ткань / вместимость'],
+                    ['Клатч', 'без ремня / вечер', 'ладонь / минимум вещей'],
+                    ['Рюкзак городской', 'два плеча / ноутбук', 'спина / ритм'],
+                    ['Дождевик', 'капли / прозрачность', 'ливень / капюшон'],
+                    ['Галоши на обувь', 'защита от реагентов / резина', 'слякоть / город'],
+                    ['Ложка для обуви', 'длинный изгиб / пятка', 'прихожая / сохранность'],
+                    ['Машинка от катышков', 'сетка / обновление', 'свитер / уход'],
+                    ['Липкий ролик', 'бумажный слой / шерсть', 'выход из дома / чистота'],
+                    ['Водоотталкивающий спрей', 'баллончик / защита', 'замша / дождь'],
+                    ['Сушилка для обуви', 'тепло внутри / ночь', 'утро / сухость']
+                ],
+                city: [
+                    ['Турникет', 'красный или зелёный / шаг', 'карта / поток'],
+                    ['Эскалатор', 'движущаяся лента / поручень', 'глубина / спешка'],
+                    ['Переход подземный', 'шаги эхом / ступени', 'уличный шум / путь'],
+                    ['Паркомат', 'номер машины / минуты', 'тротуар / оплата'],
+                    ['Эвакуатор', 'пустое место / платформа', 'знак / паника'],
+                    ['Каршеринг', 'минуты / приложение', 'осмотр кузова / поездка'],
+                    ['Велодорожка', 'разметка / звонок', 'пешеходы / скорость'],
+                    ['Самокат прокатный', 'руль / зона замедления', 'тротуар / поездка'],
+                    ['Остановка с табло', 'минуты ожидания / навес', 'вечер / маршрут'],
+                    ['Трамвайные пути', 'рельсы в асфальте / звон', 'перекрёсток / поворот'],
+                    ['Троллейбусные рога', 'провода наверху / искра', 'поворот / остановка'],
+                    ['Кольцевая развязка', 'круг / приоритет', 'съезд / поток'],
+                    ['Лежачий полицейский', 'торможение / бугор', 'двор / скорость'],
+                    ['Шлагбаум', 'полосатая стрела / пульт', 'въезд / охрана'],
+                    ['Платная парковка', 'разметка / тариф', 'центр / приложение'],
+                    ['Пункт выдачи заказов', 'примерочная / штрихкод', 'пакет / вечер'],
+                    ['Постамат', 'ячейка открывается / код', 'торговый центр / посылка'],
+                    ['Фудкорт', 'подносы / шум', 'выбор / торговый центр'],
+                    ['Киоск с кофе', 'окошко / стаканчик', 'утро / путь на работу'],
+                    ['Букинист', 'старые корешки / запах бумаги', 'полки / находка'],
+                    ['Антикварная лавка', 'пыль времени / витрина', 'редкость / история'],
+                    ['Сквер', 'скамейки / деревья', 'передышка / центр'],
+                    ['Набережная', 'вода / вечерний ветер', 'прогулка / огни'],
+                    ['Смотровая площадка', 'высота / горизонт', 'ветер / панорама'],
+                    ['Мост разводной', 'ночь / ожидание', 'берега / график'],
+                    ['Пешеходный светофор', 'секунды / шаг', 'перекрёсток / ожидание'],
+                    ['Ливневая решётка', 'металл у бордюра / дождь', 'поток / обувь'],
+                    ['Уличный музыкант', 'чехол на асфальте / мелодия', 'переход / настроение'],
+                    ['Афишная тумба', 'слои бумаги / анонсы', 'улица / вечер'],
+                    ['Фонарный столб', 'круг света / сумерки', 'улица / тень'],
+                    ['Такси бизнес-класса', 'тишина в салоне / подача', 'поездка / комфорт'],
+                    ['Час пик', 'плотный поток / ожидание', 'утро или вечер / терпение'],
+                    ['Объезд', 'временный знак / навигатор', 'ремонт / лишние минуты'],
+                    ['Бизнес-центр', 'пропуск / лифты', 'стекло / кофе внизу'],
+                    ['Коворкинг', 'ноутбуки / тишина', 'аренда / день'],
+                    ['Круглосуточная аптека', 'зелёный крест / ночь', 'окошко / помощь'],
+                    ['Автомойка самообслуживания', 'пена / жетоны', 'бокс / давление'],
+                    ['Шиномонтаж', 'домкрат / сезон', 'очередь / колёса'],
+                    ['Заправка с кофе', 'пистолет в баке / перекус', 'трасса / пауза'],
+                    ['Городская ярмарка', 'шатры / выходные', 'дегустация / толпа']
+                ],
+                health: [
+                    ['Тонометр', 'манжета / цифры', 'тишина / давление'],
+                    ['Пульсоксиметр', 'прищепка на палец / луч', 'секунды / экран'],
+                    ['Небулайзер', 'маска / холодный туман', 'дыхание / шум'],
+                    ['Ирригатор', 'струя воды / давление', 'ванная / уход'],
+                    ['Электрическая щётка', 'вибрация / таймер', 'две минуты / зарядка'],
+                    ['Термальная вода', 'мелкий спрей / свежесть', 'жара / кожа'],
+                    ['Мицеллярная вода', 'ватный диск / вечер', 'очищение / флакон'],
+                    ['Гидрофильное масло', 'эмульсия / вода', 'умывание / мягкость'],
+                    ['Сыворотка с пипеткой', 'пара капель / стекло', 'уход / концентрат'],
+                    ['Патчи под глаза', 'полумесяцы / утро', 'холодильник / свежесть'],
+                    ['Тканевая маска', 'пятнадцать минут / прохлада', 'отдых / лицо'],
+                    ['Скраб для тела', 'мелкие частицы / душ', 'обновление / кожа'],
+                    ['Бальзам для губ', 'стик / ветер', 'карман / защита'],
+                    ['Крем с SPF', 'невидимый барьер / солнце', 'утро / защита'],
+                    ['Сухой шампунь', 'спрей / спешка', 'объём / утро'],
+                    ['Термозащита для волос', 'фен / барьер', 'укладка / прядки'],
+                    ['Массажный роллер', 'рельеф / спина', 'вечер / мышцы'],
+                    ['Аппликатор Кузнецова', 'колючий коврик / привыкание', 'спина / расслабление'],
+                    ['Ортопедическая подушка', 'волна / шея', 'утро / сон'],
+                    ['Беруши', 'тишина / мягкость', 'сон / шум'],
+                    ['Маска для сна', 'темнота / резинка', 'самолёт / утро'],
+                    ['Таблетница', 'дни недели / ячейки', 'порядок / утро'],
+                    ['Пластырь бактерицидный', 'новая обувь / спасение', 'кошелёк / мозоль'],
+                    ['Эластичный бинт', 'фиксация / растяжение', 'рулон / поддержка'],
+                    ['Охлаждающий пакет', 'удар / холод', 'аптечка / помощь'],
+                    ['Грелка солевая', 'щелчок / тепло', 'зима / руки'],
+                    ['Антисептик карманный', 'спиртовой след / дорога', 'ладони / чистота'],
+                    ['Пилка стеклянная', 'мелкое зерно / край', 'косметичка / аккуратность'],
+                    ['Пинцет', 'точный захват / свет', 'зеркало / мелочь'],
+                    ['Кварцевая лампа', 'очки / запах озона', 'комната / обеззараживание'],
+                    ['Увлажняющие капли', 'экран / усталость', 'флакон / взгляд'],
+                    ['Морская соль для ванны', 'кристаллы / вечер', 'тёплая вода / отдых'],
+                    ['Щётка для сухого массажа', 'натуральная щетина / бодрость', 'утро / кожа'],
+                    ['Массажёр для головы', 'мурашки / тонкие спицы', 'вечер / расслабление'],
+                    ['Электрогрелка', 'регулятор / кровать', 'холодный вечер / тепло'],
+                    ['Лейкопластырь рулонный', 'белая лента / фиксация', 'аптечка / ножницы'],
+                    ['Аромамасло лаванды', 'несколько капель / подушка', 'вечер / спокойствие'],
+                    ['Контейнер для линз', 'левый и правый / раствор', 'вечер / зрение'],
+                    ['Маникюрный набор', 'футляр / ножницы', 'порядок / уход'],
+                    ['Витаминный комплекс', 'баночка / утренний стакан', 'сезон / привычка']
+                ],
+                leisure: [
+                    ['Виниловый проигрыватель', 'игла / тёплый треск', 'конверт / вечер'],
+                    ['Настольная лампа', 'локальный круг света / стол', 'вечер / чтение'],
+                    ['Закладка для книги', 'лента / страница', 'пауза / сюжет'],
+                    ['Электронная книга', 'матовый экран / дорога', 'библиотека / батарея'],
+                    ['Пазл на тысячу деталей', 'края рамки / терпение', 'стол / вечера'],
+                    ['Настольная игра', 'фишки / правила', 'компания / вечер'],
+                    ['Кроссворд', 'клетки / ручка', 'пауза / догадка'],
+                    ['Картина по номерам', 'мелкие кисти / контуры', 'терпение / цвет'],
+                    ['Скетчбук', 'плотная бумага / набросок', 'карандаш / наблюдение'],
+                    ['Каллиграфия', 'перо / нажим', 'тишина / линии'],
+                    ['Гамак', 'две опоры / покачивание', 'дача / книга'],
+                    ['Термокружка в машине', 'подстаканник / утренний путь', 'крышка / тепло'],
+                    ['Плед для пикника', 'непромокаемый низ / трава', 'парк / корзина'],
+                    ['Складной стул', 'чехол / рыбалка или лес', 'лёгкость / привал'],
+                    ['Бинокль', 'дальний берег / резкость', 'наблюдение / футляр'],
+                    ['Компас', 'стрелка / север', 'лес / ориентир'],
+                    ['Фонарь налобный', 'свободные руки / луч', 'сумерки / тропа'],
+                    ['Дождевой плащ в капсуле', 'брелок / внезапная туча', 'карман / спасение'],
+                    ['Шахматные часы', 'две кнопки / флажок', 'партия / время'],
+                    ['Колода карт', 'тасовка / вечер', 'блеф / компания'],
+                    ['Домино', 'стук костей / дубль', 'стол / счёт'],
+                    ['Нарды', 'кубики / доска', 'ход / азарт'],
+                    ['Проектор домашний', 'белая стена / темнота', 'фильм / вечер'],
+                    ['Саундбар', 'глубокий звук / телевизор', 'вечер / кино'],
+                    ['Подставка для ноутбука', 'угол наклона / шея', 'стол / работа'],
+                    ['Песочные часы', 'тонкая струйка / пауза', 'стекло / время'],
+                    ['Копилка', 'тяжесть / звон', 'терпение / цель'],
+                    ['Фотоальбом бумажный', 'плотные листы / память', 'полка / перелистывание'],
+                    ['Фоторамка цифровая', 'смена кадров / полка', 'воспоминания / свет'],
+                    ['Метеостанция домашняя', 'влажность / прогноз', 'утро / экран'],
+                    ['Глобус с подсветкой', 'география / ночник', 'стол / мечты'],
+                    ['Телескоп', 'балкон / ясная ночь', 'луна / штатив'],
+                    ['Гитара акустическая', 'шесть струн / вечер', 'аккорды / компания'],
+                    ['Укулеле', 'четыре струны / лёгкость', 'поездка / настроение'],
+                    ['Губная гармошка', 'карман / вдох и выдох', 'мелодия / дорога'],
+                    ['Кубик Рубика', 'грани / алгоритмы', 'пальцы / скорость'],
+                    ['Спиннинг', 'катушка / утренний берег', 'тишина / заброс'],
+                    ['Мангал складной', 'угли / дым', 'выезд / вечер'],
+                    ['Решётка-гриль', 'зажим / полоски', 'огонь / ужин'],
+                    ['Костровой чайник', 'копоть / дымок', 'привал / кипяток']
+                ],
+                adult: [
+                    ['Декантер', 'широкое дно / дыхание напитка', 'стекло / вечер'],
+                    ['Штопор сомелье', 'два упора / нож для фольги', 'бутылка / точность'],
+                    ['Камни для виски', 'морозилка / без воды', 'стакан / холод'],
+                    ['Шейкер', 'лёд внутри / ритм', 'бар / смешивание'],
+                    ['Джиггер', 'две мерки / точность', 'коктейль / баланс'],
+                    ['Бокал тюльпан', 'суженный край / аромат', 'дегустация / ножка'],
+                    ['Винный шкаф', 'стабильная прохлада / полки', 'коллекция / темнота'],
+                    ['Вакуумная пробка', 'насос / завтрашний вечер', 'горлышко / воздух'],
+                    ['Сырная тарелка', 'мёд / орехи', 'вечер / сочетание'],
+                    ['Оливки с косточкой', 'пиала / солоноватый вкус', 'закуска / беседа'],
+                    ['Вяленые томаты', 'масло / банка', 'аромат / тост'],
+                    ['Брускетта', 'хруст / тёплый хлеб', 'ужин / закуска'],
+                    ['Фондю', 'длинная вилка / общий котелок', 'компания / тепло'],
+                    ['Раклетница', 'маленькие лопатки / расплавленный слой', 'стол / неспешность'],
+                    ['Кальян', 'уголь / дым', 'вечер / беседа'],
+                    ['Сигара', 'гильотина / неспешность', 'дым / пауза'],
+                    ['Портсигар', 'металлический щелчок / порядок', 'карман / стиль'],
+                    ['Зажигалка бензиновая', 'кремень / характерный щелчок', 'ветер / фитиль'],
+                    ['Пепельница с крышкой', 'нажатие / без запаха', 'балкон / порядок'],
+                    ['Спички каминные', 'длинная палочка / свечи', 'вечер / огонь'],
+                    ['Аромасвеча с деревянным фитилём', 'лёгкий треск / полумрак', 'вечер / уют'],
+                    ['Покерный набор', 'фишки / кейс', 'блеф / ночь'],
+                    ['Рулетка настольная', 'шарик / ставки', 'азарт / компания'],
+                    ['Мафия карточная', 'закрытые глаза / город засыпает', 'подозрения / ночь'],
+                    ['Фанты', 'случайное задание / смех', 'компания / вечер'],
+                    ['Похмельный рассол', 'утро / спасение', 'банка / холодильник'],
+                    ['Алкотестер', 'утро после / цифры', 'руль / проверка'],
+                    ['Такси на рассвете', 'тихий город / возвращение', 'усталость / дом'],
+                    ['Барная стойка', 'высокий стул / разговор', 'вечер / свет'],
+                    ['Секретный бар', 'неприметная дверь / пароль', 'ночь / атмосфера'],
+                    ['Караоке-комната', 'микрофон / сорванный голос', 'друзья / ночь'],
+                    ['Свидание вслепую', 'ожидание / первый взгляд', 'кофе / волнение'],
+                    ['Бывшие в одном чате', 'неловкая тишина / воспоминания', 'компания / пауза'],
+                    ['Курортный роман', 'короткий срок / закат', 'отпуск / лёгкость'],
+                    ['Брачный договор', 'подписи / холодный расчёт', 'юрист / берег'],
+                    ['Девичник', 'ленты / планы на ночь', 'подруги / праздник'],
+                    ['Мальчишник', 'секреты вечера / утро', 'друзья / традиция'],
+                    ['Тамада с конкурсами', 'микрофон / неловкость', 'банкет / аплодисменты'],
+                    ['Отговорка «завис интернет»', 'удобная пауза / связь', 'созвон / повод'],
+                    ['Секретный подарок', 'спрятанный пакет / интрига', 'сюрприз / тишина'],
+                    ['Второй бокал', 'настроение меняется / расслабление', 'вечер / мера']
+                ],
+                ...EXTRA_WORDS_V2
+            };
+
+            const bank = [];
+            for (const cat of CATEGORIES) {
+                const rawEntry = rawByCategory[cat.id];
+                let mediumExpanded = [];
+                let hardExpanded = [];
+
+                if (Array.isArray(rawEntry)) {
+                    const mediumBase = rawEntry.slice(0, 20);
+                    const hardBase = rawEntry.slice(20, 40);
+
+                    mediumExpanded = [...mediumBase];
+                    hardExpanded = [...hardBase];
+                    const moodPairs = [
+                        ['поздний вечер', 'тихий разговор'],
+                        ['утренний ритуал', 'быстрый темп'],
+                        ['выходной день', 'смена обстановки'],
+                        ['неожиданная деталь', 'знакомый сценарий'],
+                        ['дальний угол', 'мелкий жест'],
+                        ['короткая пауза', 'точный нюанс']
+                    ];
+
+                    for (let k = 1; k <= 60; k++) {
+                        const srcMed = mediumBase[(k - 1) % mediumBase.length];
+                        const pairMed = moodPairs[(k - 1) % moodPairs.length];
+                        mediumExpanded.push([
+                            `${srcMed[0]} (${k})`,
+                            `${srcMed[1].split(' / ')[0]} / ${pairMed[0]}`,
+                            `${srcMed[2].split(' / ')[0]} / ${pairMed[1]}`
+                        ]);
+
+                        const srcHard = hardBase[(k - 1) % hardBase.length];
+                        const pairHard = moodPairs[(k + 2) % moodPairs.length];
+                        hardExpanded.push([
+                            `${srcHard[0]} (${k})`,
+                            `${srcHard[1].split(' / ')[0]} / ${pairHard[0]}`,
+                            `${srcHard[2].split(' / ')[0]} / ${pairHard[1]}`
+                        ]);
+                    }
+                } else if (rawEntry && Array.isArray(rawEntry.medium) && Array.isArray(rawEntry.hard)) {
+                    mediumExpanded = [...rawEntry.medium];
+                    hardExpanded = [...rawEntry.hard];
+                }
+
+                mediumExpanded.forEach(([word, hint1, hint2], idx) => {
+                    bank.push({
+                        id: `${cat.id}-m-${idx + 1}`,
+                        categoryId: cat.id,
+                        categoryName: cat.name,
+                        categoryIcon: cat.icon,
+                        difficulty: 'medium',
+                        word,
+                        hints: [hint1, hint2]
+                    });
+                });
+
+                hardExpanded.forEach(([word, hint1, hint2], idx) => {
+                    bank.push({
+                        id: `${cat.id}-h-${idx + 1}`,
+                        categoryId: cat.id,
+                        categoryName: cat.name,
+                        categoryIcon: cat.icon,
+                        difficulty: 'hard',
+                        word,
+                        hints: [hint1, hint2]
+                    });
+                });
+            }
+            return bank;
+        }
+
+        const WORD_BANK = buildHouseholdWordBank();
+
+        function createDefaultState() {
+            return {
+                players: ['Оксана', 'Алина', 'Станислав', 'Вова'],
+                difficulty: 'medium',
+                spyCount: 1,
+                spyHintsEnabled: true,
+                roleViewSeconds: 3,
+                discussionTimerEnabled: false,
+                discussionMinutes: 3,
+                screenVotingEnabled: false,
+                selectedCategoryIds: CATEGORIES.map(c => c.id),
+                favoritesOnlyMode: false,
+                favorites: [],
+                history: [],
+                usedWordIds: [],
+                lastSpyNames: [],
+                roundNumber: 0
+            };
+        }
+
+        function loadState() {
+            const fallback = createDefaultState();
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                const validCategoryIds = Array.isArray(parsed.selectedCategoryIds)
+                    ? parsed.selectedCategoryIds.filter(id => CATEGORIES.some(c => c.id === id))
+                    : fallback.selectedCategoryIds;
+
+                return {
+                    ...fallback,
+                    ...parsed,
+                    players: Array.isArray(parsed.players) && parsed.players.length >= 3
+                        ? parsed.players.map(p => String(p).trim()).filter(Boolean).slice(0, 16)
+                        : fallback.players,
+                    selectedCategoryIds: validCategoryIds,
+                    favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
+                    history: Array.isArray(parsed.history) ? parsed.history.slice(0, 60) : [],
+                    usedWordIds: Array.isArray(parsed.usedWordIds) ? parsed.usedWordIds : [],
+                    lastSpyNames: Array.isArray(parsed.lastSpyNames) ? parsed.lastSpyNames : [],
+                    screenVotingEnabled: Boolean(parsed.screenVotingEnabled),
+                    discussionTimerEnabled: Boolean(parsed.discussionTimerEnabled)
+                };
+            } catch (err) {
+                console.warn('Ошибка чтения localStorage:', err);
+                return fallback;
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.warn('Не удалось сохранить состояние в localStorage:', err);
+            }
+        }
+
+        let state = loadState();
+
+        let roundData = null;
+        let currentPassIndex = 0;
+        let roleCountdownInterval = null;
+        let roleRemainingSec = 0;
+        let discussionInterval = null;
+        let discussionRemainingSec = 0;
+        let discussionPaused = false;
+        let selectedSuspectIndex = null;
+        let activeArchiveTab = 'favorites';
+        let editingPlayerIndex = null;
+        let editingPlayerDraft = '';
+        let toastTimeout = null;
+
+        function showToast(message, tone = 'info') {
+            const banner = document.getElementById('toastBanner');
+            const inner = document.getElementById('toastInner');
+            if (!banner || !inner) return;
+
+            const styles = {
+                info: 'bg-slate-900/95 text-slate-100 border-slate-700',
+                success: 'bg-emerald-950/95 text-emerald-200 border-emerald-500/40',
+                warn: 'bg-amber-950/95 text-amber-200 border-amber-500/40',
+                error: 'bg-rose-950/95 text-rose-200 border-rose-500/40'
+            };
+
+            inner.className = `px-4 py-2.5 rounded-2xl text-sm font-medium shadow-2xl border backdrop-blur-md flex items-center gap-2 ${styles[tone] || styles.info}`;
+            inner.textContent = message;
+            banner.classList.remove('hidden');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 2600);
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function secureRandomInt(maxExclusive) {
+            if (maxExclusive <= 0) return 0;
+            if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                const arr = new Uint32Array(1);
+                const maxUint = 0xffffffff;
+                const limit = maxUint - (maxUint % maxExclusive);
+                let val = 0;
+                do {
+                    window.crypto.getRandomValues(arr);
+                    val = arr[0];
+                } while (val >= limit);
+                return val % maxExclusive;
+            }
+            return Math.floor(Math.random() * maxExclusive);
+        }
+
+        function shuffleArray(list) {
+            const copy = [...list];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = secureRandomInt(i + 1);
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function pickSpiesFairly(players, spyCount, previousSpies) {
+            const count = Math.min(Math.max(1, spyCount), Math.max(1, players.length - 1));
+            const prevSet = new Set(Array.isArray(previousSpies) ? previousSpies : []);
+            const freshPool = players.filter(name => !prevSet.has(name));
+            const repeatPool = players.filter(name => prevSet.has(name));
+
+            const orderedCandidates = [
+                ...shuffleArray(freshPool),
+                ...shuffleArray(repeatPool)
+            ];
+            return orderedCandidates.slice(0, count);
+        }
+
+        function showScreen(screenId) {
+            const screens = ['setupScreen', 'passScreen', 'discussionScreen', 'votingScreen', 'resultScreen'];
+            screens.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', id !== screenId);
+            });
+
+            const headerSetupBtn = document.getElementById('headerSetupBtn');
+            if (headerSetupBtn) {
+                headerSetupBtn.classList.toggle('hidden', screenId === 'setupScreen');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function clearAllTimers() {
+            if (roleCountdownInterval) {
+                clearInterval(roleCountdownInterval);
+                roleCountdownInterval = null;
+            }
+            if (discussionInterval) {
+                clearInterval(discussionInterval);
+                discussionInterval = null;
+            }
+        }
+
+        function renderSetupScreen() {
+            const badge = document.getElementById('wordBankCountBadge');
+            if (badge) badge.textContent = `${WORD_BANK.length} слов`;
+
+            const favBadge = document.getElementById('favCounterBadge');
+            if (favBadge) favBadge.textContent = String(state.favorites.length);
+
+            renderPlayersList();
+            renderDifficultyAndSpies();
+            renderTimersAndRules();
+            renderCategoriesGrid();
+            saveState();
+        }
+
+        function renderPlayersList() {
+            const listEl = document.getElementById('playersList');
+            const countLabel = document.getElementById('playersCountLabel');
+            if (!listEl) return;
+
+            if (countLabel) {
+                countLabel.textContent = `${state.players.length} ${pluralPlayers(state.players.length)}`;
+            }
+
+            listEl.innerHTML = state.players.map((name, idx) => {
+                const isFirst = idx === 0;
+                const isLast = idx === state.players.length - 1;
+                const isEditing = editingPlayerIndex === idx;
+
+                return `
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-slate-900/80 border border-slate-800/90">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <span class="w-7 h-7 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold flex items-center justify-center shrink-0">
+                                ${idx + 1}
+                            </span>
+                            ${isEditing
+                                ? `<input
+                                    id="editPlayerInput-${idx}"
+                                    type="text"
+                                    maxlength="24"
+                                    value="${escapeHtml(editingPlayerDraft)}"
+                                    oninput="editingPlayerDraft = this.value"
+                                    onkeydown="handleEditPlayerKeydown(event, ${idx})"
+                                    class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-slate-950 border border-emerald-400 text-sm font-semibold text-white focus:outline-none"
+                                >`
+                                : `<button
+                                    type="button"
+                                    onclick="startEditingPlayer(${idx})"
+                                    title="Нажмите, чтобы изменить имя"
+                                    class="font-semibold text-sm text-white truncate text-left hover:text-emerald-300 transition"
+                                >
+                                    ${escapeHtml(name)}
+                                </button>`
+                            }
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${isEditing
+                                ? `<button
+                                    type="button"
+                                    onclick="saveEditingPlayer(${idx})"
+                                    title="Сохранить имя"
+                                    class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition"
+                                >
+                                    ✓
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="cancelEditingPlayer()"
+                                    title="Отменить редактирование"
+                                    class="px-2 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition"
+                                >
+                                    ✕
+                                </button>`
+                                : `<button
+                                    type="button"
+                                    onclick="startEditingPlayer(${idx})"
+                                    title="Изменить имя"
+                                    class="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center transition"
+                                >
+                                    ✎
+                                </button>`
+                            }
+                            <button
+                                type="button"
+                                onclick="movePlayer(${idx}, -1)"
+                                ${isFirst || isEditing ? 'disabled' : ''}
+                                title="Выше в круге"
+                                class="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-200 text-xs font-bold flex items-center justify-center transition"
+                            >
+                                ↑
+                            </button>
+                            <button
+                                type="button"
+                                onclick="movePlayer(${idx}, 1)"
+                                ${isLast || isEditing ? 'disabled' : ''}
+                                title="Ниже в круге"
+                                class="w-8 h-8 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-200 text-xs font-bold flex items-center justify-center transition"
+                            >
+                                ↓
+                            </button>
+                            <button
+                                type="button"
+                                onclick="removePlayer(${idx})"
+                                ${isEditing ? 'disabled' : ''}
+                                title="Удалить игрока"
+                                class="w-8 h-8 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 disabled:opacity-30 disabled:pointer-events-none text-rose-300 text-xs font-bold flex items-center justify-center transition ml-0.5"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (editingPlayerIndex !== null) {
+                const inputEl = document.getElementById(`editPlayerInput-${editingPlayerIndex}`);
+                if (inputEl) {
+                    inputEl.focus();
+                    inputEl.select();
+                }
+            }
+        }
+
+        function startEditingPlayer(index) {
+            if (index < 0 || index >= state.players.length) return;
+            editingPlayerIndex = index;
+            editingPlayerDraft = state.players[index];
+            renderPlayersList();
+        }
+
+        function cancelEditingPlayer() {
+            editingPlayerIndex = null;
+            editingPlayerDraft = '';
+            renderPlayersList();
+        }
+
+        function saveEditingPlayer(index) {
+            if (editingPlayerIndex !== index) return;
+            const cleaned = String(editingPlayerDraft || '').trim().replace(/\s+/g, ' ');
+            if (!cleaned) {
+                showToast('Имя игрока не может быть пустым', 'warn');
+                return;
+            }
+            const duplicate = state.players.some((p, i) => i !== index && p.toLowerCase() === cleaned.toLowerCase());
+            if (duplicate) {
+                showToast('Игрок с таким именем уже есть в списке', 'warn');
+                return;
+            }
+            const oldName = state.players[index];
+            state.players[index] = cleaned;
+            if (Array.isArray(state.lastSpyNames)) {
+                state.lastSpyNames = state.lastSpyNames.map(n => (n === oldName ? cleaned : n));
+            }
+            editingPlayerIndex = null;
+            editingPlayerDraft = '';
+            renderSetupScreen();
+            showToast(`Имя обновлено: ${cleaned}`, 'success');
+        }
+
+        function handleEditPlayerKeydown(event, index) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                saveEditingPlayer(index);
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                cancelEditingPlayer();
+            }
+        }
+
+        function pluralPlayers(n) {
+            const mod10 = n % 10;
+            const mod100 = n % 100;
+            if (mod10 === 1 && mod100 !== 11) return 'игрок';
+            if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return 'игрока';
+            return 'игроков';
+        }
+
+        function handleAddPlayer(event) {
+            event.preventDefault();
+            const input = document.getElementById('newPlayerInput');
+            if (!input) return;
+            const name = input.value.trim().replace(/\s+/g, ' ');
+            if (!name) {
+                showToast('Введите имя игрока', 'warn');
+                return;
+            }
+            if (state.players.length >= 16) {
+                showToast('Максимум 16 игроков за столом', 'warn');
+                return;
+            }
+            if (state.players.some(p => p.toLowerCase() === name.toLowerCase())) {
+                showToast('Такой игрок уже есть в списке', 'warn');
+                return;
+            }
+            editingPlayerIndex = null;
+            editingPlayerDraft = '';
+            state.players.push(name);
+            input.value = '';
+            renderSetupScreen();
+            showToast(`Добавлен игрок: ${name}`, 'success');
+        }
+
+        function movePlayer(index, delta) {
+            const target = index + delta;
+            if (target < 0 || target >= state.players.length) return;
+            editingPlayerIndex = null;
+            editingPlayerDraft = '';
+            const copy = [...state.players];
+            [copy[index], copy[target]] = [copy[target], copy[index]];
+            state.players = copy;
+            renderSetupScreen();
+        }
+
+        function removePlayer(index) {
+            if (state.players.length <= 3) {
+                showToast('Для игры нужно минимум 3 игрока', 'warn');
+                return;
+            }
+            editingPlayerIndex = null;
+            editingPlayerDraft = '';
+            const removed = state.players[index];
+            state.players.splice(index, 1);
+            const maxSpies = getMaxSpiesForPlayers(state.players.length);
+            if (state.spyCount > maxSpies) {
+                state.spyCount = maxSpies;
+            }
+            renderSetupScreen();
+            showToast(`Удалён игрок: ${removed}`, 'info');
+        }
+
+        function shufflePlayersOrder() {
+            editingPlayerIndex = null;
+            editingPlayerDraft = '';
+            state.players = shuffleArray(state.players);
+            renderSetupScreen();
+            showToast('Порядок игроков перемешан', 'info');
+        }
+
+        function getMaxSpiesForPlayers(count) {
+            if (count <= 4) return 1;
+            if (count <= 7) return 2;
+            return 3;
+        }
+
+        function setDifficulty(diff) {
+            state.difficulty = diff === 'hard' ? 'hard' : 'medium';
+            renderSetupScreen();
+        }
+
+        function changeSpyCount(delta) {
+            const maxSpies = getMaxSpiesForPlayers(state.players.length);
+            const next = Math.min(maxSpies, Math.max(1, state.spyCount + delta));
+            state.spyCount = next;
+            renderSetupScreen();
+        }
+
+        function toggleSpyHintsEnabled(checked) {
+            state.spyHintsEnabled = Boolean(checked);
+            saveState();
+        }
+
+        function renderDifficultyAndSpies() {
+            const medBtn = document.getElementById('diffMediumBtn');
+            const hardBtn = document.getElementById('diffHardBtn');
+            const activeCls = 'bg-emerald-500/15 border-emerald-400 text-emerald-200 shadow-sm';
+            const idleCls = 'bg-slate-900/75 border-slate-800 text-slate-300 hover:border-slate-700';
+
+            if (medBtn) medBtn.className = `p-3.5 rounded-2xl border text-left transition ${state.difficulty === 'medium' ? activeCls : idleCls}`;
+            if (hardBtn) hardBtn.className = `p-3.5 rounded-2xl border text-left transition ${state.difficulty === 'hard' ? activeCls : idleCls}`;
+
+            const maxSpies = getMaxSpiesForPlayers(state.players.length);
+            if (state.spyCount > maxSpies) state.spyCount = maxSpies;
+
+            const spyValEl = document.getElementById('spyCountValue');
+            const maxHintEl = document.getElementById('maxSpiesHint');
+            if (spyValEl) spyValEl.textContent = String(state.spyCount);
+            if (maxHintEl) maxHintEl.textContent = `Максимум для состава: ${maxSpies}`;
+
+            const hintsCb = document.getElementById('spyHintsCheckbox');
+            if (hintsCb) hintsCb.checked = Boolean(state.spyHintsEnabled);
+        }
+
+        function renderTimersAndRules() {
+            const roleOptions = [0, 2, 3, 5];
+            const roleContainer = document.getElementById('roleTimerButtons');
+            if (roleContainer) {
+                roleContainer.innerHTML = roleOptions.map(sec => {
+                    const active = state.roleViewSeconds === sec;
+                    const label = sec === 0 ? 'Без паузы' : `${sec} сек`;
+                    return `
+                        <button
+                            type="button"
+                            onclick="setRoleViewSeconds(${sec})"
+                            class="py-2 px-2 rounded-xl text-xs font-bold border transition ${
+                                active
+                                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                            }"
+                        >
+                            ${label}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            const discCb = document.getElementById('discussionTimerCheckbox');
+            const discMinBox = document.getElementById('discussionMinutesContainer');
+            if (discCb) discCb.checked = Boolean(state.discussionTimerEnabled);
+            if (discMinBox) discMinBox.classList.toggle('hidden', !state.discussionTimerEnabled);
+
+            const minOptions = [2, 3, 5, 7];
+            const minContainer = document.getElementById('discussionMinutesButtons');
+            if (minContainer) {
+                minContainer.innerHTML = minOptions.map(mins => {
+                    const active = state.discussionMinutes === mins;
+                    return `
+                        <button
+                            type="button"
+                            onclick="setDiscussionMinutes(${mins})"
+                            class="py-2 px-2 rounded-xl text-xs font-bold border transition ${
+                                active
+                                    ? 'bg-indigo-500/20 border-indigo-400 text-indigo-200'
+                                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                            }"
+                        >
+                            ${mins} мин
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            const voteCb = document.getElementById('screenVotingCheckbox');
+            if (voteCb) voteCb.checked = Boolean(state.screenVotingEnabled);
+        }
+
+        function setRoleViewSeconds(sec) {
+            state.roleViewSeconds = sec;
+            renderSetupScreen();
+        }
+
+        function toggleDiscussionTimerEnabled(checked) {
+            state.discussionTimerEnabled = Boolean(checked);
+            renderSetupScreen();
+        }
+
+        function setDiscussionMinutes(mins) {
+            state.discussionMinutes = mins;
+            renderSetupScreen();
+        }
+
+        function toggleScreenVotingEnabled(checked) {
+            state.screenVotingEnabled = Boolean(checked);
+            saveState();
+        }
+
+        function renderCategoriesGrid() {
+            const grid = document.getElementById('categoriesGrid');
+            const summary = document.getElementById('selectedCategoriesSummary');
+            const favBtn = document.getElementById('favoritesFilterBtn');
+            if (!grid) return;
+
+            if (favBtn) {
+                favBtn.className = `px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                    state.favoritesOnlyMode
+                        ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                        : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                }`;
+            }
+
+            if (summary) {
+                if (state.favoritesOnlyMode) {
+                    const matchingFavs = WORD_BANK.filter(w =>
+                        state.favorites.includes(w.id) &&
+                        w.difficulty === state.difficulty &&
+                        state.selectedCategoryIds.includes(w.categoryId)
+                    );
+                    summary.textContent = `Режим избранного • доступно слов по фильтру: ${matchingFavs.length}`;
+                } else {
+                    summary.textContent = `Выбрано тем: ${state.selectedCategoryIds.length} из ${CATEGORIES.length}`;
+                }
+            }
+
+            grid.innerHTML = CATEGORIES.map(cat => {
+                const selected = state.selectedCategoryIds.includes(cat.id);
+                const countInDiff = WORD_BANK.filter(w => w.categoryId === cat.id && w.difficulty === state.difficulty).length;
+                const favInCat = WORD_BANK.filter(w => w.categoryId === cat.id && state.favorites.includes(w.id)).length;
+
+                return `
+                    <button
+                        type="button"
+                        onclick="toggleCategory('${cat.id}')"
+                        class="p-3.5 rounded-2xl border text-left transition flex items-start justify-between gap-2.5 ${
+                            selected
+                                ? 'bg-slate-900/95 border-emerald-400/70 shadow-sm'
+                                : 'bg-slate-900/45 border-slate-800/80 opacity-65 hover:opacity-95'
+                        }"
+                    >
+                        <div class="flex items-start gap-3 min-w-0">
+                            <span class="text-2xl leading-none mt-0.5">${cat.icon}</span>
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm text-white truncate">${escapeHtml(cat.name)}</div>
+                                <div class="text-xs text-slate-400 mt-0.5">
+                                    ${countInDiff} слов${favInCat > 0 ? ` • ⭐ ${favInCat}` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <span class="w-5 h-5 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${
+                            selected
+                                ? 'bg-emerald-500 text-slate-950'
+                                : 'bg-slate-800 text-slate-500 border border-slate-700'
+                        }">
+                            ${selected ? '✓' : ''}
+                        </span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function toggleCategory(catId) {
+            const exists = state.selectedCategoryIds.includes(catId);
+            if (exists) {
+                state.selectedCategoryIds = state.selectedCategoryIds.filter(id => id !== catId);
+            } else {
+                state.selectedCategoryIds = [...state.selectedCategoryIds, catId];
+            }
+            renderSetupScreen();
+        }
+
+        function selectAllCategories() {
+            state.selectedCategoryIds = CATEGORIES.map(c => c.id);
+            renderSetupScreen();
+            showToast('Выбраны все темы', 'info');
+        }
+
+        function clearAllCategories() {
+            state.selectedCategoryIds = [];
+            renderSetupScreen();
+            showToast('Все темы сняты — выберите нужную тему', 'info');
+        }
+
+        function toggleFavoritesOnlyMode() {
+            if (!state.favoritesOnlyMode && state.favorites.length === 0) {
+                showToast('Сначала добавьте слова в избранное звёздочкой', 'warn');
+                return;
+            }
+            state.favoritesOnlyMode = !state.favoritesOnlyMode;
+            renderSetupScreen();
+        }
+
+        function getCandidateWords() {
+            if (state.selectedCategoryIds.length === 0) return [];
+
+            let pool = WORD_BANK.filter(w =>
+                state.selectedCategoryIds.includes(w.categoryId) &&
+                w.difficulty === state.difficulty
+            );
+
+            if (state.favoritesOnlyMode) {
+                const favPool = pool.filter(w => state.favorites.includes(w.id));
+                if (favPool.length > 0) pool = favPool;
+            }
+
+            return pool;
+        }
+
+        function startRound() {
+            editingPlayerIndex = null;
+            editingPlayerDraft = '';
+            clearAllTimers();
+
+            if (state.players.length < 3) {
+                showToast('Добавьте минимум 3 игроков', 'warn');
+                return;
+            }
+
+            if (state.selectedCategoryIds.length === 0) {
+                showToast('Выберите хотя бы одну тему', 'warn');
+                return;
+            }
+
+            let pool = getCandidateWords();
+            if (state.favoritesOnlyMode) {
+                pool = pool.filter(w => state.favorites.includes(w.id));
+                if (pool.length === 0) {
+                    showToast('В выбранных темах и сложности нет избранных слов', 'warn');
+                    return;
+                }
+            }
+
+            if (pool.length === 0) {
+                showToast('Для выбранных параметров не найдено слов', 'warn');
+                return;
+            }
+
+            let unused = pool.filter(w => !state.usedWordIds.includes(w.id));
+            if (unused.length === 0) {
+                const poolIds = new Set(pool.map(w => w.id));
+                state.usedWordIds = state.usedWordIds.filter(id => !poolIds.has(id));
+                unused = [...pool];
+                showToast('Все слова из набора пройдены — колода обновлена', 'info');
+            }
+
+            const chosenWord = unused[secureRandomInt(unused.length)];
+            state.usedWordIds = [...state.usedWordIds, chosenWord.id];
+            state.roundNumber = (state.roundNumber || 0) + 1;
+
+            const spies = pickSpiesFairly(state.players, state.spyCount, state.lastSpyNames);
+            state.lastSpyNames = [...spies];
+
+            const starterPlayer = state.players[secureRandomInt(state.players.length)];
+
+            roundData = {
+                roundNumber: state.roundNumber,
+                wordObj: chosenWord,
+                spies,
+                starterPlayer,
+                order: [...state.players],
+                discussionTimerEnabled: Boolean(state.discussionTimerEnabled),
+                discussionMinutes: state.discussionMinutes,
+                screenVotingEnabled: Boolean(state.screenVotingEnabled),
+                spyHintsEnabled: Boolean(state.spyHintsEnabled),
+                difficulty: state.difficulty
+            };
+
+            selectedSuspectIndex = null;
+            currentPassIndex = 0;
+            saveState();
+            preparePassScreen();
+            showScreen('passScreen');
+        }
+
+        function preparePassScreen() {
+            if (!roundData) return;
+            clearAllTimers();
+
+            const total = roundData.order.length;
+            const currentName = roundData.order[currentPassIndex];
+
+            const roundBadge = document.getElementById('roundBadge');
+            const progressLabel = document.getElementById('passProgressLabel');
+            const nameEl = document.getElementById('passPlayerName');
+            const hiddenState = document.getElementById('passHiddenState');
+            const revealedState = document.getElementById('passRevealedState');
+
+            if (roundBadge) roundBadge.textContent = `Раунд #${roundData.roundNumber}`;
+            if (progressLabel) progressLabel.textContent = `Игрок ${currentPassIndex + 1} из ${total}`;
+            if (nameEl) nameEl.textContent = currentName;
+
+            if (hiddenState) hiddenState.classList.remove('hidden');
+            if (revealedState) revealedState.classList.add('hidden');
+        }
+
+        function revealRole() {
+            if (!roundData) return;
+            const playerName = roundData.order[currentPassIndex];
+            const isSpy = roundData.spies.includes(playerName);
+            const cardBox = document.getElementById('roleCardBox');
+            const hiddenState = document.getElementById('passHiddenState');
+            const revealedState = document.getElementById('passRevealedState');
+            const nextBtn = document.getElementById('nextPlayerRoleBtn');
+
+            if (hiddenState) hiddenState.classList.add('hidden');
+            if (revealedState) revealedState.classList.remove('hidden');
+
+            if (cardBox) {
+                if (isSpy) {
+                    const hints = roundData.wordObj.hints || [];
+                    const shownHints = roundData.difficulty === 'hard' ? hints.slice(0, 2) : hints.slice(0, 1);
+                    const hintsHtml = roundData.spyHintsEnabled && shownHints.length > 0
+                        ? `<div class="mt-3 pt-3 border-t border-rose-400/20 text-xs sm:text-sm text-rose-100">
+                            <span class="font-bold text-rose-300">Ассоциация:</span> ${escapeHtml(shownHints.join(' • '))}
+                           </div>`
+                        : `<div class="mt-2 text-xs text-rose-200/75">Без подсказок — ориентируйтесь по вопросам за столом</div>`;
+
+                    const otherSpies = roundData.spies.filter(s => s !== playerName);
+                    const coSpyHtml = otherSpies.length > 0
+                        ? `<div class="text-xs text-rose-200/90 mt-1">Напарник шпион: <strong>${escapeHtml(otherSpies.join(', '))}</strong></div>`
+                        : '';
+
+                    cardBox.className = 'rounded-2xl p-5 sm:p-6 border bg-rose-500/12 border-rose-400/35 space-y-2';
+                    cardBox.innerHTML = `
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-200 text-xs font-extrabold uppercase tracking-wider">
+                            🕵️ Вы шпион
+                        </div>
+                        <div class="text-xl sm:text-2xl font-extrabold text-white pt-1">
+                            Секретное слово вам неизвестно
+                        </div>
+                        <p class="text-xs sm:text-sm text-rose-100/85">
+                            Слушайте ответы других и не выдайте незнание темы.
+                        </p>
+                        ${coSpyHtml}
+                        ${hintsHtml}
+                    `;
+                } else {
+                    cardBox.className = 'rounded-2xl p-5 sm:p-6 border bg-emerald-500/12 border-emerald-400/35 space-y-2';
+                    cardBox.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-extrabold uppercase tracking-wider">
+                                ✓ Мирный участник
+                            </span>
+                            <span class="text-xs text-emerald-200/80 font-medium">
+                                ${escapeHtml(roundData.wordObj.categoryIcon)} ${escapeHtml(roundData.wordObj.categoryName)}
+                            </span>
+                        </div>
+                        <div class="text-xs uppercase tracking-wider text-emerald-300/80 font-bold pt-1">Ваше слово</div>
+                        <div class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+                            ${escapeHtml(roundData.wordObj.word)}
+                        </div>
+                        <p class="text-xs sm:text-sm text-emerald-100/80 pt-1">
+                            Задавайте тонкие вопросы, чтобы вычислить шпиона, но не называйте слово прямо.
+                        </p>
+                    `;
+                }
+            }
+
+            const isLastPlayer = currentPassIndex >= roundData.order.length - 1;
+            if (nextBtn) {
+                nextBtn.textContent = isLastPlayer
+                    ? 'Скрыть и перейти к обсуждению →'
+                    : 'Скрыть и передать дальше →';
+            }
+
+            startRoleAntiPeekTimer();
+        }
+
+        function startRoleAntiPeekTimer() {
+            if (roleCountdownInterval) {
+                clearInterval(roleCountdownInterval);
+                roleCountdownInterval = null;
+            }
+
+            const statusEl = document.getElementById('roleTimerStatus');
+            const badgeEl = document.getElementById('roleCountdownBadge');
+            const nextBtn = document.getElementById('nextPlayerRoleBtn');
+
+            roleRemainingSec = state.roleViewSeconds || 0;
+            if (roleRemainingSec <= 0) {
+                if (statusEl) statusEl.textContent = 'Можно скрывать роль';
+                if (badgeEl) badgeEl.textContent = '';
+                if (nextBtn) nextBtn.disabled = false;
+                return;
+            }
+
+            if (nextBtn) nextBtn.disabled = true;
+            if (statusEl) statusEl.textContent = 'Пауза перед скрытием';
+            if (badgeEl) badgeEl.textContent = `${roleRemainingSec} сек`;
+
+            roleCountdownInterval = setInterval(() => {
+                roleRemainingSec -= 1;
+                if (roleRemainingSec <= 0) {
+                    clearInterval(roleCountdownInterval);
+                    roleCountdownInterval = null;
+                    if (statusEl) statusEl.textContent = 'Готово — передайте устройство';
+                    if (badgeEl) badgeEl.textContent = '';
+                    if (nextBtn) nextBtn.disabled = false;
+                } else if (badgeEl) {
+                    badgeEl.textContent = `${roleRemainingSec} сек`;
+                }
+            }, 1000);
+        }
+
+        function handleNextAfterRole() {
+            if (!roundData) return;
+            clearAllTimers();
+
+            if (currentPassIndex < roundData.order.length - 1) {
+                currentPassIndex += 1;
+                preparePassScreen();
+            } else {
+                openDiscussionScreen();
+            }
+        }
+
+        function openDiscussionScreen() {
+            if (!roundData) return;
+            clearAllTimers();
+
+            const badge = document.getElementById('discussionRoundBadge');
+            const meta = document.getElementById('discussionMetaBadge');
+            const starterEl = document.getElementById('starterPlayerName');
+            const timerBlock = document.getElementById('discussionTimerBlock');
+            const freeNote = document.getElementById('tableFreeModeNote');
+            const proceedBtn = document.getElementById('proceedFromDiscussionBtn');
+
+            if (badge) badge.textContent = `Раунд #${roundData.roundNumber} • Обсуждение`;
+            if (meta) {
+                const diffText = roundData.difficulty === 'hard' ? 'Тяжёлая' : 'Средняя';
+                const spyText = roundData.spies.length > 1 ? `${roundData.spies.length} шпиона` : '1 шпион';
+                meta.textContent = `${diffText} • ${spyText}`;
+            }
+            if (starterEl) starterEl.textContent = roundData.starterPlayer;
+
+            if (proceedBtn) {
+                proceedBtn.textContent = roundData.screenVotingEnabled
+                    ? 'Перейти к экранному голосованию →'
+                    : 'Открыть слово и раскрыть шпиона →';
+            }
+
+            if (roundData.discussionTimerEnabled) {
+                if (timerBlock) timerBlock.classList.remove('hidden');
+                if (freeNote) freeNote.classList.add('hidden');
+                discussionRemainingSec = (roundData.discussionMinutes || 3) * 60;
+                discussionPaused = false;
+                updateDiscussionClockView();
+                startDiscussionCountdown();
+            } else {
+                if (timerBlock) timerBlock.classList.add('hidden');
+                if (freeNote) freeNote.classList.remove('hidden');
+            }
+
+            showScreen('discussionScreen');
+        }
+
+        function updateDiscussionClockView() {
+            const clockEl = document.getElementById('discussionClockDisplay');
+            const pauseBtn = document.getElementById('toggleDiscussionTimerBtn');
+            const safeSec = Math.max(0, discussionRemainingSec);
+            const mins = String(Math.floor(safeSec / 60)).padStart(2, '0');
+            const secs = String(safeSec % 60).padStart(2, '0');
+
+            if (clockEl) {
+                clockEl.textContent = `${mins}:${secs}`;
+                clockEl.classList.toggle('text-rose-400', safeSec <= 15 && safeSec > 0);
+                clockEl.classList.toggle('text-white', safeSec > 15 || safeSec === 0);
+            }
+            if (pauseBtn) {
+                pauseBtn.textContent = discussionPaused ? 'Продолжить' : 'Пауза';
+            }
+        }
+
+        function startDiscussionCountdown() {
+            if (discussionInterval) clearInterval(discussionInterval);
+            discussionInterval = setInterval(() => {
+                if (discussionPaused) return;
+                if (discussionRemainingSec > 0) {
+                    discussionRemainingSec -= 1;
+                    updateDiscussionClockView();
+                } else {
+                    clearInterval(discussionInterval);
+                    discussionInterval = null;
+                    showToast('Время обсуждения вышло', 'warn');
+                }
+            }, 1000);
+        }
+
+        function toggleDiscussionTimerPause() {
+            discussionPaused = !discussionPaused;
+            updateDiscussionClockView();
+        }
+
+        function resetDiscussionTimer() {
+            if (!roundData) return;
+            discussionRemainingSec = (roundData.discussionMinutes || 3) * 60;
+            discussionPaused = false;
+            updateDiscussionClockView();
+            startDiscussionCountdown();
+        }
+
+        function proceedAfterDiscussion() {
+            if (!roundData) return;
+            if (roundData.screenVotingEnabled) {
+                openVotingScreen();
+            } else {
+                finishRoundAndShowResult();
+            }
+        }
+
+        function openVotingScreen() {
+            if (!roundData) return;
+            const grid = document.getElementById('votingPlayersGrid');
+            if (!grid) return;
+
+            grid.innerHTML = roundData.order.map((name, idx) => {
+                const picked = selectedSuspectIndex === idx;
+                return `
+                    <button
+                        type="button"
+                        onclick="selectSuspect(${idx})"
+                        class="p-3.5 rounded-2xl border text-left font-bold text-sm transition flex items-center justify-between ${
+                            picked
+                                ? 'bg-amber-500/20 border-amber-400 text-amber-100'
+                                : 'bg-slate-900/80 border-slate-800 text-slate-200 hover:border-slate-700'
+                        }"
+                    >
+                        <span>${escapeHtml(name)}</span>
+                        <span class="text-xs font-extrabold">${picked ? '✓ Выбран' : ''}</span>
+                    </button>
+                `;
+            }).join('');
+
+            showScreen('votingScreen');
+        }
+
+        function selectSuspect(idx) {
+            selectedSuspectIndex = selectedSuspectIndex === idx ? null : idx;
+            openVotingScreen();
+        }
+
+        function finishRoundAndShowResult() {
+            if (!roundData) return;
+            clearAllTimers();
+
+            const wordObj = roundData.wordObj;
+            const badge = document.getElementById('resultRoundBadge');
+            const wordText = document.getElementById('resultWordText');
+            const wordMeta = document.getElementById('resultWordMeta');
+            const spiesList = document.getElementById('resultSpiesList');
+            const hintsBox = document.getElementById('resultHintsBox');
+            const voteSummary = document.getElementById('resultVoteSummary');
+
+            if (badge) badge.textContent = `Итоги раунда #${roundData.roundNumber}`;
+            if (wordText) wordText.textContent = wordObj.word;
+            if (wordMeta) {
+                const diffLabel = wordObj.difficulty === 'hard' ? 'Тяжёлая сложность' : 'Средняя сложность';
+                wordMeta.textContent = `${wordObj.categoryIcon} ${wordObj.categoryName} • ${diffLabel}`;
+            }
+
+            if (spiesList) {
+                spiesList.innerHTML = roundData.spies.map(name => `
+                    <span class="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 border border-rose-400/35 font-extrabold text-sm">
+                        🕵️ ${escapeHtml(name)}
+                    </span>
+                `).join('');
+            }
+
+            if (hintsBox) {
+                const shown = wordObj.difficulty === 'hard' ? wordObj.hints.slice(0, 2) : wordObj.hints.slice(0, 1);
+                hintsBox.innerHTML = `<div><span class="font-bold text-rose-300">Подсказки шпиона:</span> ${escapeHtml(shown.join(' • '))}</div>`;
+            }
+
+            let votedName = null;
+            if (voteSummary) {
+                if (roundData.screenVotingEnabled && selectedSuspectIndex !== null && roundData.order[selectedSuspectIndex]) {
+                    votedName = roundData.order[selectedSuspectIndex];
+                    const caught = roundData.spies.includes(votedName);
+                    voteSummary.classList.remove('hidden');
+                    voteSummary.innerHTML = `Выбор на экране: <strong class="text-white">${escapeHtml(votedName)}</strong> — ${
+                        caught
+                            ? '<span class="text-emerald-300 font-bold">попали в шпиона!</span>'
+                            : '<span class="text-rose-300 font-bold">мимо, это не шпион</span>'
+                    }`;
+                } else {
+                    voteSummary.classList.add('hidden');
+                    voteSummary.innerHTML = '';
+                }
+            }
+
+            updateResultFavoriteButton();
+
+            const alreadyLogged = state.history.some(h => h.roundNumber === roundData.roundNumber && h.wordId === wordObj.id);
+            if (!alreadyLogged) {
+                state.history = [
+                    {
+                        roundNumber: roundData.roundNumber,
+                        wordId: wordObj.id,
+                        word: wordObj.word,
+                        categoryName: wordObj.categoryName,
+                        categoryIcon: wordObj.categoryIcon,
+                        difficulty: wordObj.difficulty,
+                        spies: [...roundData.spies],
+                        votedName,
+                        timestamp: Date.now()
+                    },
+                    ...state.history
+                ].slice(0, 60);
+                saveState();
+            }
+
+            showScreen('resultScreen');
+        }
+
+        function updateResultFavoriteButton() {
+            const btn = document.getElementById('resultFavoriteBtn');
+            if (!btn || !roundData) return;
+            const isFav = state.favorites.includes(roundData.wordObj.id);
+            btn.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 ${
+                isFav
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                    : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
+            }`;
+            btn.innerHTML = `<span>${isFav ? '★' : '☆'}</span><span>${isFav ? 'В избранном' : 'В избранное'}</span>`;
+        }
+
+        function toggleCurrentWordFavorite() {
+            if (!roundData) return;
+            toggleWordFavorite(roundData.wordObj.id);
+            updateResultFavoriteButton();
+        }
+
+        function toggleWordFavorite(wordId) {
+            const exists = state.favorites.includes(wordId);
+            if (exists) {
+                state.favorites = state.favorites.filter(id => id !== wordId);
+                showToast('Убрано из избранного', 'info');
+            } else {
+                state.favorites = [...state.favorites, wordId];
+                showToast('Добавлено в избранное', 'success');
+            }
+            const favBadge = document.getElementById('favCounterBadge');
+            if (favBadge) favBadge.textContent = String(state.favorites.length);
+            saveState();
+        }
+
+        function returnToSetupScreen() {
+            clearAllTimers();
+            renderSetupScreen();
+            showScreen('setupScreen');
+        }
+
+        function confirmReturnToSetup() {
+            returnToSetupScreen();
+            showToast('Возврат в настройки', 'info');
+        }
+
+        function openArchiveModal() {
+            const modal = document.getElementById('archiveModal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            switchArchiveTab(activeArchiveTab);
+        }
+
+        function closeArchiveModal() {
+            const modal = document.getElementById('archiveModal');
+            if (modal) modal.classList.add('hidden');
+            renderSetupScreen();
+        }
+
+        function switchArchiveTab(tab) {
+            activeArchiveTab = tab;
+            const favBtn = document.getElementById('tabFavoritesBtn');
+            const histBtn = document.getElementById('tabHistoryBtn');
+            const activeCls = 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+            const idleCls = 'bg-slate-800/70 text-slate-400 hover:text-slate-200 border border-transparent';
+
+            if (favBtn) favBtn.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${tab === 'favorites' ? activeCls : idleCls}`;
+            if (histBtn) histBtn.className = `px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${tab === 'history' ? activeCls : idleCls}`;
+
+            renderArchiveBody();
+        }
+
+        function renderArchiveBody() {
+            const body = document.getElementById('archiveModalBody');
+            if (!body) return;
+
+            if (activeArchiveTab === 'favorites') {
+                const favWords = WORD_BANK.filter(w => state.favorites.includes(w.id));
+                if (favWords.length === 0) {
+                    body.innerHTML = `<div class="text-center py-10 text-slate-400">Пока нет избранных слов. Отмечайте их звёздочкой на экране итогов раунда.</div>`;
+                    return;
+                }
+                body.innerHTML = favWords.map(w => `
+                    <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-bold text-white">${escapeHtml(w.word)}</div>
+                            <div class="text-xs text-slate-400 mt-0.5">
+                                ${escapeHtml(w.categoryIcon)} ${escapeHtml(w.categoryName)} • ${w.difficulty === 'hard' ? 'Тяжёлая' : 'Средняя'}
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="toggleWordFavorite('${w.id}'); renderArchiveBody();"
+                            class="px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-200 border border-amber-400/35 text-xs font-bold shrink-0"
+                        >
+                            ★ Убрать
+                        </button>
+                    </div>
+                `).join('');
+            } else {
+                if (state.history.length === 0) {
+                    body.innerHTML = `<div class="text-center py-10 text-slate-400">История раундов пока пуста. Сыграйте первый раунд!</div>`;
+                    return;
+                }
+                body.innerHTML = state.history.map(item => `
+                    <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <div class="font-bold text-white">
+                                #${item.roundNumber} • ${escapeHtml(item.word)}
+                            </div>
+                            <div class="text-xs text-slate-400 mt-0.5">
+                                ${escapeHtml(item.categoryIcon || '')} ${escapeHtml(item.categoryName || '')} • Шпион: <span class="text-rose-300 font-semibold">${escapeHtml((item.spies || []).join(', '))}</span>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 self-start sm:self-center">
+                            ${item.difficulty === 'hard' ? 'Тяжёлая' : 'Средняя'}
+                        </span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function setupWebAppAssets() {
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#10b981"/>
+                        <stop offset="100%" stop-color="#0f766e"/>
+                    </linearGradient>
+                </defs>
+                <rect width="180" height="180" rx="40" fill="#070b14"/>
+                <rect x="18" y="18" width="144" height="144" rx="32" fill="url(#g)"/>
+                <text x="90" y="114" font-size="78" text-anchor="middle" font-family="system-ui, sans-serif">🕵️</text>
+            </svg>`;
+            const iconDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgIcon)}`;
+
+            const appleLink = document.getElementById('appleTouchIconLink');
+            const favLink = document.getElementById('faviconLink');
+            const manifestLink = document.getElementById('manifestLink');
+
+            if (appleLink) appleLink.href = iconDataUrl;
+            if (favLink) favLink.href = iconDataUrl;
+
+            try {
+                const manifest = {
+                    name: 'Шпион — игра слов',
+                    short_name: 'Шпион',
+                    start_url: './',
+                    display: 'standalone',
+                    background_color: '#070b14',
+                    theme_color: '#070b14',
+                    icons: [
+                        {
+                            src: iconDataUrl,
+                            sizes: '180x180',
+                            type: 'image/svg+xml',
+                            purpose: 'any'
+                        }
+                    ]
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+            } catch (err) {
+                console.warn('Манифест не применён:', err);
+            }
+
+            // Регистрация офлайн-кэша (Service Worker), когда страница опубликована по HTTPS
+            if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
+                try {
+                    const swCode = `
+                        const CACHE_NAME = 'spy-game-offline-v1';
+                        self.addEventListener('install', (event) => {
+                            event.waitUntil(
+                                caches.open(CACHE_NAME).then((cache) => cache.addAll(['./'])).catch(() => {})
+                            );
+                            self.skipWaiting();
+                        });
+                        self.addEventListener('activate', (event) => {
+                            event.waitUntil(self.clients.claim());
+                        });
+                        self.addEventListener('fetch', (event) => {
+                            if (event.request.method !== 'GET') return;
+                            event.respondWith(
+                                caches.match(event.request).then((cached) => {
+                                    const networkFetch = fetch(event.request)
+                                        .then((response) => {
+                                            if (response && response.status === 200) {
+                                                const clone = response.clone();
+                                                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+                                            }
+                                            return response;
+                                        })
+                                        .catch(() => cached);
+                                    return cached || networkFetch;
+                                })
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                } catch (err) {
+                    console.warn('Service Worker недоступен:', err);
+                }
+            }
+        }
+
+        function openInstallGuideModal() {
+            const modal = document.getElementById('installGuideModal');
+            const urlInput = document.getElementById('currentPageUrlInput');
+            const openLink = document.getElementById('openInBrowserLink');
+            const externalCard = document.getElementById('externalUrlCard');
+            const sandboxCard = document.getElementById('sandboxNoticeCard');
+            const sandboxLabel = document.getElementById('sandboxSchemeLabel');
+
+            const currentUrl = window.location && window.location.href ? window.location.href : '';
+            const isOpenableInSafari = /^https?:\/\//i.test(currentUrl);
+
+            if (isOpenableInSafari) {
+                if (externalCard) externalCard.classList.remove('hidden');
+                if (sandboxCard) sandboxCard.classList.add('hidden');
+                if (urlInput) urlInput.value = currentUrl;
+                if (openLink) {
+                    openLink.href = currentUrl;
+                    openLink.classList.remove('opacity-50', 'pointer-events-none');
+                }
+            } else {
+                if (externalCard) externalCard.classList.add('hidden');
+                if (sandboxCard) sandboxCard.classList.remove('hidden');
+                if (sandboxLabel) {
+                    const scheme = (window.location && window.location.protocol) || 'встроенный кадр';
+                    sandboxLabel.textContent = currentUrl ? currentUrl.slice(0, 32) : scheme;
+                }
+            }
+
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeInstallGuideModal() {
+            const modal = document.getElementById('installGuideModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function copyCurrentPageUrl() {
+            const input = document.getElementById('currentPageUrlInput');
+            if (!input || !input.value) {
+                showToast('Ссылка недоступна', 'warn');
+                return;
+            }
+            input.select();
+            input.setSelectionRange(0, input.value.length);
+            try {
+                const ok = document.execCommand('copy');
+                showToast(ok ? 'Ссылка скопирована' : 'Выделите ссылку и скопируйте её', ok ? 'success' : 'info');
+            } catch (err) {
+                showToast('Выделите ссылку и скопируйте её', 'info');
+            }
+        }
+
+        function downloadStandaloneHtml() {
+            try {
+                const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'spy_game.html';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('Файл spy_game.html скачан', 'success');
+            } catch (err) {
+                showToast('Не удалось скачать файл в этом окне', 'warn');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupWebAppAssets();
+            renderSetupScreen();
+            showScreen('setupScreen');
+        });
+    </script>
+</body>
+</html>
